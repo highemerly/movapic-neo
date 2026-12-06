@@ -23,7 +23,8 @@ export type SeasonDecoration =
   | "hagaki"
   | "tsukimi"
   | "lantern"
-  | "momiji";
+  | "momiji"
+  | "christmas";
 
 export interface SeasonDef {
   /** 永続キー。例: "tanabata-2026"（実績キーになるためリネーム禁止） */
@@ -50,6 +51,11 @@ export interface SeasonDef {
     font: FontFamily;
     textColorHex?: string;
     strokeColorHex?: string;
+    /**
+     * 文字色の繰り返し（描画専用・横書きのみ）。指定すると1文字ずつこの順に色を替える
+     * （空白は数えない）。textColorHex より優先。例: クリスマスの赤・緑の交互。
+     */
+    textColorCycle?: string[];
   };
   /** 装飾の種類（compute の seasons レンダラが分岐に使う） */
   decoration: SeasonDecoration;
@@ -159,6 +165,25 @@ export const SEASONS: SeasonDef[] = [
     },
     decoration: "momiji", // 上辺の天蓋の陰＋枝から垂れる紅葉＋中ほどの左右に散り葉
     description: "横書き・紅葉の枝が垂れる紅葉狩り限定デコレーション",
+  },
+  {
+    key: "christmas-2026",
+    label: "クリスマス",
+    // 12月中旬の日曜からクリスマス当日までの2週間弱（ハロウィンと同じくらい）。
+    // 12/25 で終え、年末年始のシーズンを 1/1 から入れる余地を残す。
+    start: "2026-12-13T00:00:00+09:00",
+    end: "2026-12-25T23:59:59+09:00",
+    preset: {
+      position: "top", // 横書き（上）。シーズン初。下辺の雪だまりと写真を上下から挟む
+      color: "red", // DB列用（描画は下の textColorCycle の赤・緑の交互で上書き）
+      size: "medium",
+      font: "light-novel-pop", // ポップ体（シーズン初・楽しい雰囲気）
+      textColorHex: "#d7263d", // 赤（textColorCycle を使わない経路の保険）
+      textColorCycle: ["#d7263d", "#169247"], // クリスマスカラーの赤・緑を1文字ずつ交互に
+      strokeColorHex: "rgba(255, 252, 245, 0.95)", // 雪の白。暗い写真でも赤・緑を浮かせる
+    },
+    decoration: "christmas", // 上辺の夜の紺＋舞う雪＋下辺の雪だまり＋右下のツリーとプレゼント
+    description: "横書き・雪とツリーのクリスマス限定デコレーション",
   },
 ];
 

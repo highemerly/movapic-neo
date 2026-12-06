@@ -110,6 +110,12 @@ export async function createTextOverlay(
       ctx.shadowBlur = Math.max(2, fontSize * 0.2);
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = Math.max(1, fontSize * 0.05);
+    } else if (seasonDef.decoration === "christmas") {
+      // クリスマス: 赤・緑の文字を白い縁取りごと写真から浮かせる、暗い影。
+      ctx.shadowColor = "rgba(10, 14, 24, 0.55)";
+      ctx.shadowBlur = Math.max(2, fontSize * 0.25);
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = Math.max(1, fontSize * 0.05);
     }
     // 残暑見舞い(hagaki): 影の上書きなし＝通常どおり白文字＋黒縁取りで写真の上に直接描く。
     if (seasonPos === "top" || seasonPos === "bottom") {
@@ -129,7 +135,8 @@ export async function createTextOverlay(
         strokeWidth,
         "none",
         fontFamily,
-        bottomInset
+        bottomInset,
+        seasonDef.preset.textColorCycle
       );
       return Buffer.from(await canvas.toBuffer("png"));
     }
@@ -216,8 +223,16 @@ function drawHorizontalText(
   strokeWidth: number,
   arrangement: Arrangement,
   fontFamily: FontFamily,
-  bottomInset = 0
+  bottomInset = 0,
+  textColorCycle?: string[]
 ): void {
+  // 文字色の繰り返し（シーズンのプリセット用。例: クリスマスの赤・緑の交互）。
+  // 空白は色を消費しない（空白を挟んでも見える文字の色が交互に並ぶように）。
+  let colorIndex = 0;
+  const colorOf = (char: string): string => {
+    if (!textColorCycle || textColorCycle.length === 0 || /^\s+$/.test(char)) return textColor;
+    return textColorCycle[colorIndex++ % textColorCycle.length];
+  };
   const maxWidth = width - margin * 2;
   const lineHeight = fontSize * 1.4;
   const useProportional = PROPORTIONAL_FONTS.has(fontFamily);
@@ -265,7 +280,7 @@ function drawHorizontalText(
           if (arrangement === "neon") {
             drawNeonText(ctx, char, drawX, y, fontSize, textColor);
           } else {
-            drawTextWithStroke(ctx, char, drawX, y, textColor, strokeColor, strokeWidth);
+            drawTextWithStroke(ctx, char, drawX, y, colorOf(char), strokeColor, strokeWidth);
           }
         });
         currentX += charWidth;
@@ -281,7 +296,7 @@ function drawHorizontalText(
           if (arrangement === "neon") {
             drawNeonText(ctx, char, drawX, y, fontSize, textColor);
           } else {
-            drawTextWithStroke(ctx, char, drawX, y, textColor, strokeColor, strokeWidth);
+            drawTextWithStroke(ctx, char, drawX, y, colorOf(char), strokeColor, strokeWidth);
           }
         });
         currentX += charWidth;
@@ -295,7 +310,7 @@ function drawHorizontalText(
           if (arrangement === "neon") {
             drawNeonText(ctx, char, drawX, y, fontSize, textColor);
           } else {
-            drawTextWithStroke(ctx, char, drawX, y, textColor, strokeColor, strokeWidth);
+            drawTextWithStroke(ctx, char, drawX, y, colorOf(char), strokeColor, strokeWidth);
           }
         });
       });
