@@ -19,6 +19,7 @@ import { FAVORITE_SYNC_WHERE } from "@/lib/fediverse/favoriteSyncQuery";
 import { runMonthlyMakeupGrants } from "@/lib/makeup/monthlyGrants";
 import { cleanupEmptyJobQueues } from "@/lib/queue";
 import { runMonthlyCollageNotifications } from "@/lib/notifications/monthlyCollageNotifications";
+import { purgeOldLoginSessions } from "@/lib/auth/loginSessionRetention";
 
 interface PeriodicJob {
   /** ログ識別用の名前 */
@@ -214,6 +215,20 @@ const muteCleanup: PeriodicJob = {
 };
 
 /**
+ * 保存期間（90日）を過ぎたログイン履歴（IP・User-Agent・接続元を持つ）の削除。
+ *
+ * プライバシーポリシーの約束を守るための処理（loginSessionRetention.ts）。
+ * ログインとは無関係に全ユーザー分を消すので、ログインしなくなった人の履歴も消える。
+ */
+const loginSessionPurge: PeriodicJob = {
+  name: "login-session-purge",
+  run: async () => {
+    const deleted = await purgeOldLoginSessions();
+    if (deleted > 0) return `deleted=${deleted}`;
+  },
+};
+
+/**
  * 穴埋めポイントの月次付与（2026-10 分から）と、先月の皆勤賞のデータからの確定。
  *
  * - favor-monthly: FAVOR_SERVERS 所属ユーザーへ当月分+1pt
@@ -254,6 +269,7 @@ const periodicJobs: PeriodicJob[] = [
   tmpCleanup,
   favoriteSyncJob,
   muteCleanup,
+  loginSessionPurge,
   makeupPoints,
   monthlyCollage,
   queueCleanup,

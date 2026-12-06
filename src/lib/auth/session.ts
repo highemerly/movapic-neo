@@ -9,8 +9,6 @@ import prisma, { type InstanceOmit } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { SESSION_COOKIE_NAME, SESSION_DURATION_SECONDS } from "./sessionConstants";
 
-const LOGIN_SESSION_RETENTION_DAYS = 90;
-
 // Prismaから生成されたInstance型を取得
 type Instance = Prisma.InstanceGetPayload<{ omit: InstanceOmit }>;
 
@@ -131,7 +129,9 @@ export async function createSession(
     maxAge: SESSION_DURATION_SECONDS,
   });
 
-  // ログイン履歴を記録
+  // ログイン履歴を記録。保存期間（90日）を過ぎた履歴は定期ジョブが全ユーザー分消す
+  // （loginSessionRetention.ts）。ここで本人分だけ消していた頃は、ログインしなくなった
+  // 人の履歴が残り続けていた。
   await prisma.loginSession.create({
     data: {
       userId,
@@ -141,17 +141,6 @@ export async function createSession(
       country: requestInfo.country,
       region: requestInfo.region,
       city: requestInfo.city,
-    },
-  });
-
-  // 保持期間を超えた履歴を削除（同ユーザー分のみなので軽量）
-  const cutoff = new Date(
-    Date.now() - LOGIN_SESSION_RETENTION_DAYS * 24 * 60 * 60 * 1000
-  );
-  await prisma.loginSession.deleteMany({
-    where: {
-      userId,
-      createdAt: { lt: cutoff },
     },
   });
 }
