@@ -10,6 +10,9 @@
  *
  * 例外: テーマは next-themes が持つ `theme`（ライブラリ既定キー）。改名すると全ユーザーの
  * テーマ設定が飛ぶうえ next-themes の慣習からも外れるため、ここでは扱わない。
+ *
+ * **キーを足す・変えるときは、プライバシーポリシーの表も直す**
+ * （src/components/legal/PrivacyContent.tsx。キーごとに目的を載せている）。
  */
 
 const NS = "shamezo";
