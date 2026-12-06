@@ -221,16 +221,10 @@ describe("createSession", () => {
     expect(sat).toBeLessThanOrEqual(Math.floor(Date.now() / 1000));
   });
 
-  it("保持期間（90日）を超えた履歴を、本人分だけ削除する", async () => {
+  it("ログインでは履歴を消さない（保存期間は定期ジョブが全員分まとめて守る）", async () => {
     await login();
 
-    expect(loginSessionDeleteMany).toHaveBeenCalledOnce();
-    const where = loginSessionDeleteMany.mock.calls[0][0].where;
-    expect(where.userId).toBe(USER_ID);
-
-    const cutoff = where.createdAt.lt as Date;
-    const expected = Date.now() - 90 * 24 * 60 * 60 * 1000;
-    expect(Math.abs(cutoff.getTime() - expected)).toBeLessThan(5_000);
+    expect(loginSessionDeleteMany).not.toHaveBeenCalled();
   });
 
   it("JWT_SECRET 未設定なら発行しない（署名なしCookieを置かない）", async () => {
