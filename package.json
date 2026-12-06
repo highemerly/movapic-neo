@@ -22,7 +22,7 @@
     "emojibase": "^18.0.0",
     "emojibase-data": "^18.0.0",
     "exifr": "^7.1.3",
-    "graphile-worker": "^0.18.0",
+    "graphile-worker": "^0.18.1",
     "jose": "^6.2.19",
     "jpeg-js": "^0.4.4",
     "lucide-react": "^1.84.0",
