@@ -6,6 +6,7 @@ import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "@/components/Link";
 import { AltTextReveal } from "@/components/AltTextReveal";
 import { RetryImage } from "@/components/gallery/RetryImage";
+import { useIsHydrated } from "@/hooks/useIsHydrated";
 import type { ReactionMenuData } from "./ImageActionsMenu";
 import { ZoomReactionButton } from "./ZoomReactionButton";
 
@@ -59,6 +60,12 @@ export function ExpandableDetailImage({
   reaction?: ReactionMenuData;
 }) {
   const [open, setOpen] = useState(initialOpen);
+  // モーダルは document.body へのポータルなので、サーバーでは描けない。
+  // pitfall: zoom=1 付きの URL を直接開く（リロード・共有されたリンク）と initialOpen=true のまま
+  // SSR され、createPortal(…, document.body) が ReferenceError を投げてページ全体が 500 になっていた。
+  // 矢印での遷移はクライアント描画なので気づかなかった。ハイドレーションが済むまで閉じた扱いにし、
+  // サーバーの HTML（モーダル無し）と最初のクライアント描画を一致させる。
+  const showModal = useIsHydrated() && open;
 
   // モーダルを閉じるときは URL の zoom=1 も落とす（リロードで再度開かないように）。
   const close = () => {
@@ -125,7 +132,7 @@ export function ExpandableDetailImage({
         </button>
       </AltTextReveal>
 
-      {open &&
+      {showModal &&
         createPortal(
           // オーバーレイのどこをタップしても閉じる（画像・背景いずれも）。矢印はタップ透過させない。
           <div
@@ -180,7 +187,7 @@ export function ExpandableDetailImage({
 
       {/* オーバーレイの外（React ツリー上の兄弟）に置く。理由は ZoomReactionButton の pitfall 参照。 */}
       {reaction?.canReact && (
-        <ZoomReactionButton imageId={imageId} open={open} reaction={reaction} />
+        <ZoomReactionButton imageId={imageId} open={showModal} reaction={reaction} />
       )}
     </div>
   );
