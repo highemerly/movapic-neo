@@ -36,7 +36,7 @@ interface SessionPayload extends JWTPayload {
   avatarUrl: string | null;
   instanceDomain: string;
   instanceType: string;
-  // セッション開始の絶対時刻(秒)。スライディング更新でも不変（90日上限の判定用）。
+  // セッション開始の絶対時刻(秒)。スライディング更新でも不変（92日上限の判定用）。
   sat?: number;
 }
 
@@ -89,7 +89,7 @@ export type SessionUserWithToken = SessionUser & {
 
 /**
  * JWTを作成してCookieに設定
- * 同時に LoginSession を1件INSERTし、同ユーザーの90日超の履歴を削除する
+ * 同時に LoginSession を1件INSERTし、同ユーザーの92日超の履歴を削除する
  */
 export async function createSession(
   userId: string,
@@ -109,7 +109,7 @@ export async function createSession(
     instanceDomain: identity.instanceDomain,
     instanceType: identity.instanceType,
     // sat: セッション開始の絶対時刻(秒)。スライディング更新で exp/iat は
-    // 上書きされるが sat は引き継がれ、「発行から90日で強制再ログイン」
+    // 上書きされるが sat は引き継がれ、「発行から92日で強制再ログイン」
     // という絶対上限の判定に使う（slidingSession.ts）。
     sat: Math.floor(Date.now() / 1000),
   };
@@ -129,7 +129,7 @@ export async function createSession(
     maxAge: SESSION_DURATION_SECONDS,
   });
 
-  // ログイン履歴を記録。保存期間（90日）を過ぎた履歴は定期ジョブが全ユーザー分消す
+  // ログイン履歴を記録。保存期間（92日）を過ぎた履歴は定期ジョブが全ユーザー分消す
   // （loginSessionRetention.ts）。ここで本人分だけ消していた頃は、ログインしなくなった
   // 人の履歴が残り続けていた。
   await prisma.loginSession.create({
@@ -389,7 +389,7 @@ export async function revokeOtherSessions(
 /**
  * 現在のセッション（Cookie の JWT）を失効させる。ログアウト用。
  * Cookie を消すだけでは、漏れた JWT の写し（共有端末・盗まれた Cookie）が有効期限まで通り、
- * 使われ続ける限りスライディングで最長90日延びる。認証は LoginSession.revokedAt を見るので、
+ * 使われ続ける限りスライディングで最長92日延びる。認証は LoginSession.revokedAt を見るので、
  * ここで失効させれば写しも即座に無効になる。Cookie を消す前に呼ぶこと（jti を Cookie から読む）。
  */
 export async function revokeCurrentSession(): Promise<void> {

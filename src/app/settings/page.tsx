@@ -205,7 +205,7 @@ export default async function SettingsPage() {
           <SettingLinkRow
             href="/settings/sessions"
             title="ログイン履歴を確認する"
-            description="直近90日のログインを確認し、身に覚えのないセッションを失効できます。"
+            description="直近92日のログインを確認し、身に覚えのないセッションを失効できます。"
           />
           {/* 退会は破線で区切り、他の設定と同じ視覚的重みにならないよう最下部に隔離 */}
           <div className="border-t border-dashed border-destructive/30 pt-4">

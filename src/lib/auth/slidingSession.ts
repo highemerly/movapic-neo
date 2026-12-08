@@ -19,7 +19,7 @@
  * - 期限切れ/署名不正のトークンは jwtVerify が例外を投げるので何もしない
  *   （Cookieは自然失効 → 再ログイン）。
  * - sat を持たない旧JWTは、初回スライド時に「今」を sat として刻む
- *   （その時点から90日上限を数え始める）。
+ *   （その時点から92日上限を数え始める）。
  */
 
 import { SignJWT, jwtVerify } from "jose";
@@ -30,7 +30,7 @@ import { SESSION_COOKIE_NAME, SESSION_DURATION_SECONDS } from "./sessionConstant
 const REFRESH_AFTER_SECONDS = 3 * 24 * 60 * 60; // 3日
 
 // セッション開始(sat)からこの秒数を超えたら延長を止める（絶対上限）
-const MAX_SESSION_AGE_SECONDS = 90 * 24 * 60 * 60; // 90日
+const MAX_SESSION_AGE_SECONDS = 92 * 24 * 60 * 60; // 92日
 
 function getJWTSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;
@@ -65,7 +65,7 @@ export async function maybeSlideSession(
 
   const now = Math.floor(Date.now() / 1000);
 
-  // 絶対上限: セッション開始(sat)から90日を超えたら延長しない。
+  // 絶対上限: セッション開始(sat)から92日を超えたら延長しない。
   // sat が無い旧JWTは今を開始点とみなす（＝上限内なので延長する）。
   const sat = typeof payload.sat === "number" ? payload.sat : now;
   if (now - sat >= MAX_SESSION_AGE_SECONDS) {

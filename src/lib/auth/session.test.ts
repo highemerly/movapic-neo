@@ -212,7 +212,7 @@ describe("createSession", () => {
     ]);
   });
 
-  it("sat（セッション開始の絶対時刻）を秒で埋める（90日上限の判定に使う）", async () => {
+  it("sat（セッション開始の絶対時刻）を秒で埋める（92日上限の判定に使う）", async () => {
     const before = Math.floor(Date.now() / 1000);
     await login();
     const sat = decodePayload().sat as number;

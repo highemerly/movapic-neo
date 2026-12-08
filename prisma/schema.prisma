@@ -187,7 +187,7 @@ model Notification {
 }
 
 // ログイン履歴（セッション単位の記録、本人の自己検出用）
-// プライバシーポリシーに従い、作成から90日経過した行はログイン時に自動削除
+// プライバシーポリシーに従い、作成から92日経過した行は定期ジョブ（login-session-purge）が削除
 model LoginSession {
   id        String    @id @default(uuid())
   userId    String    @map("user_id")
