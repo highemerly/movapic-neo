@@ -19,7 +19,7 @@ import { LegalTable } from "./LegalTable";
  * 足したら手で載せること（過去に ann / not の有効期限を実装だけ変えて、ここが古いまま
  * 残っていた）。保存領域のキーは src/lib/storageKeys.ts にまとまっている。
  *
- * セッション履歴の「保存期間90日」は、src/lib/auth/loginSessionRetention.ts（定期ジョブ）が
+ * セッション履歴の「保存期間92日」は、src/lib/auth/loginSessionRetention.ts（定期ジョブ）が
  * 守っている。期間を変えるときは両方を直すこと。
  */
 
@@ -211,7 +211,7 @@ export function PrivacyContent() {
             [
               "movapic_session",
               "ログイン状態を維持するため",
-              "7日間（利用のたびに延長し、ログインから最長90日間。ログアウト時に削除）",
+              "7日間（利用のたびに延長し、ログインから最長92日間。ログアウト時に削除）",
             ],
             [
               "oauth_session",
@@ -318,7 +318,7 @@ export function PrivacyContent() {
           <li>ログイン時に連携先のサーバーへ求める権限は、サービスの提供に必要な範囲に限ります</li>
           <li>セッションCookieは、ブラウザ上のスクリプトから読み取れない形式（httpOnly）で発行します</li>
           <li>ログイン中のセッションはユーザー自身が一覧で確認でき、不審なものをいつでも失効させられます</li>
-          <li>IPアドレスやUser-Agentを含む「ログイン時にセッション履歴として収集する情報」は、保存期間を90日とし、保存期間を経過した情報は速やかに消去します。データベースのバックアップからも、その後おおむね1か月以内に消去されます</li>
+          <li>IPアドレスやUser-Agentを含む「ログイン時にセッション履歴として収集する情報」は、保存期間を92日とし、保存期間を経過した情報は速やかに消去します。データベースのバックアップからも、その後おおむね1か月以内に消去されます</li>
         </ul>
       </Section>
 
@@ -357,7 +357,7 @@ export function PrivacyContent() {
         </p>
       </Section>
 
-      <p className="text-xs text-muted-foreground text-center">最終更新日：2026年12月7日</p>
+      <p className="text-xs text-muted-foreground text-center">最終更新日：2026年12月8日</p>
     </div>
   );
 }

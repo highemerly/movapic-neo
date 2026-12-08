@@ -25,17 +25,17 @@ beforeEach(() => {
 });
 
 describe("loginSessionCutoff", () => {
-  it("保存期間はプライバシーポリシーと同じ90日", () => {
-    expect(LOGIN_SESSION_RETENTION_DAYS).toBe(90);
+  it("保存期間はプライバシーポリシーと同じ92日", () => {
+    expect(LOGIN_SESSION_RETENTION_DAYS).toBe(92);
   });
 
-  it("90日前の時刻を返す", () => {
-    expect(loginSessionCutoff(NOW).toISOString()).toBe("2026-09-07T12:00:00.000Z");
+  it("92日前の時刻を返す", () => {
+    expect(loginSessionCutoff(NOW).toISOString()).toBe("2026-09-05T12:00:00.000Z");
   });
 });
 
 describe("purgeOldLoginSessions", () => {
-  it("90日より前に作られた履歴を、ユーザーで絞らずに消す", async () => {
+  it("92日より前に作られた履歴を、ユーザーで絞らずに消す", async () => {
     mockDeleteMany.mockResolvedValue({ count: 3 });
 
     const deleted = await purgeOldLoginSessions(NOW);
@@ -43,7 +43,7 @@ describe("purgeOldLoginSessions", () => {
     expect(deleted).toBe(3);
     expect(mockDeleteMany).toHaveBeenCalledOnce();
     expect(mockDeleteMany.mock.calls[0][0]).toEqual({
-      where: { createdAt: { lt: new Date("2026-09-07T12:00:00.000Z") } },
+      where: { createdAt: { lt: new Date("2026-09-05T12:00:00.000Z") } },
     });
   });
 

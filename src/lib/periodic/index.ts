@@ -215,7 +215,7 @@ const muteCleanup: PeriodicJob = {
 };
 
 /**
- * 保存期間（90日）を過ぎたログイン履歴（IP・User-Agent・接続元を持つ）の削除。
+ * 保存期間（92日）を過ぎたログイン履歴（IP・User-Agent・接続元を持つ）の削除。
  *
  * プライバシーポリシーの約束を守るための処理（loginSessionRetention.ts）。
  * ログインとは無関係に全ユーザー分を消すので、ログインしなくなった人の履歴も消える。

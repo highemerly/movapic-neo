@@ -126,7 +126,7 @@ App Router の `<Link>` はビューポート進入で RSC ペイロードを自
 
 ### プライバシー制御
 - `User.blockCrawlers` フラグで検索（noindexメタ）とAI Bot（robots.txt Disallow）をユーザー単位制御・`revalidateTag`で即反映。
-- **ログイン履歴（IP 入り）の90日はプライバシーポリシーの約束。** 守るのは定期ジョブ `login-session-purge`（[loginSessionRetention.ts](src/lib/auth/loginSessionRetention.ts)）。期間を変えるならポリシーの文面も変える。
+- **ログイン履歴（IP 入り）の92日はプライバシーポリシーの約束。** 守るのは定期ジョブ `login-session-purge`（[loginSessionRetention.ts](src/lib/auth/loginSessionRetention.ts)）。期間を変えるならポリシーの文面も変える。
 
 ### 日時
 - **ユーザーの「日」「月」（カレンダー・皆勤賞・穴埋め・連続投稿・日/月で数える実績・/stats）は記録日で判定**。投稿の日は `Image.postDate`（保存時に確定・書き換えない）、今日は持ち主の区切り（0〜4時・ユーザーごと）で決まる [dayClock.ts](src/lib/dayClock.ts)（サーバーは [dayClock.server.ts](src/lib/dayClock.server.ts) の `loadToday`）。`createdAt` から JST の日付を計算し直さない（ESLint で import 禁止・生 SQL の `AT TIME ZONE` は admin 以外禁止のテストあり）。詳細: [docs/features.md](docs/features.md)「日付の区切り」。
