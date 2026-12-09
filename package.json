@@ -39,7 +39,7 @@
     "skia-canvas": "^3.0.8",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
-    "undici": "^8.14.0",
+    "undici": "^8.14.1",
     "ws": "^8.23.1"
   },
   "devDependencies": {
