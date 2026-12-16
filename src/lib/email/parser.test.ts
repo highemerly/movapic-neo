@@ -123,6 +123,16 @@ describe("parseEmail - 件名オプション解析", () => {
     expect(result.options.position).toBe("top");
     expect(result.options.color).toBe("white"); // デフォルトのまま
   });
+
+  it("constructor / toString など、表に無い継承プロパティ名はオプションとして扱わない", async () => {
+    mockSimpleParser.mockResolvedValueOnce(makeMailMock({ subject: "" }) as never);
+    const plain = await parseEmail(Buffer.from(""));
+    for (const token of ["constructor", "toString", "hasOwnProperty", "valueOf", "__proto__"]) {
+      mockSimpleParser.mockResolvedValueOnce(makeMailMock({ subject: token }) as never);
+      const result = await parseEmail(Buffer.from(""));
+      expect(result.options).toEqual(plain.options);
+    }
+  });
 });
 
 describe("parseEmail - 本文テキスト抽出", () => {

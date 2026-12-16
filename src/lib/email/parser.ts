@@ -15,6 +15,7 @@ import {
   VISIBILITY_MAP,
   THREAD_KEYWORD,
   decodeHtmlEntities,
+  optionMap,
 } from "@/lib/options/maps";
 import { getActiveSeason } from "@/lib/seasons/catalog";
 
@@ -76,17 +77,17 @@ export interface ParsedEmail {
 
 // カメラ機種コマンド。「カメラ」で機種名、「カメラ詳細」で撮影設定も、「カメラなし」で保存しない
 // （いずれもユーザー設定を上書き）。
-const CAMERA_MAP: Record<string, EmailCameraOption> = {
+const CAMERA_MAP = optionMap<EmailCameraOption>({
   "カメラ": "show",
   "カメラ詳細": "detail",
   "カメラなし": "none",
-};
+});
 
 // 位置情報コマンド（メール投稿のみ）。EXIFのGPSから逆ジオコーディングして保存する。
-const LOCATION_MAP: Record<string, EmailLocationOption> = {
+const LOCATION_MAP = optionMap<EmailLocationOption>({
   "都道府県": "pref",
   "市町村": "city",
-};
+});
 
 // ユーザー設定も件名指定もない場合に使うハードコードのフォールバック
 const FALLBACK_OPTIONS: ParsedEmailOptions = {
