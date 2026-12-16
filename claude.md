@@ -30,6 +30,7 @@
 - `/u/[username]` → ユーザーページ（`/calendar` カレンダー・`/achievements` 実績・`/status/[imageId]` 画像詳細）
 - `/public` → 公開タイムライン
 - `/favorite` → リアクション一覧（自分がリアクションした写真）
+- `/wrap/[year]` → 年のふりかえりの入口（作成）・`/wrap/[year]/[slug]` ふりかえりページ（URL を知っている人だけが見られる）
 
 ## ドキュメント索引
 必要になった領域を触るときに読む。CLAUDE.md には常時必要な要点のみ記載。
@@ -41,7 +42,7 @@
 | [docs/posting.md](docs/posting.md) | メール投稿・Bot（メンション）投稿・投稿ソース(source)・公開範囲(visibility)・**出力形式（保存=AVIF / Mastodon送信時のみJPEG）** |
 | [docs/ui.md](docs/ui.md) | レスポンシブ(PC/モバイル)・ボタンカラー(primary/brand)・共通セレクター(SegmentControl)・画像リトライ表示 |
 | [docs/text-rendering.md](docs/text-rendering.md) | 文字配置・フォントサイズ・影・EXIF・代替テキスト(ALT)の配管 |
-| [docs/features.md](docs/features.md) | Fediverse認証・カレンダー・**日付の区切り（記録日）**・未投稿リマインダー・実績/通知・PWA |
+| [docs/features.md](docs/features.md) | Fediverse認証・カレンダー・**日付の区切り（記録日）**・未投稿リマインダー・実績/通知・年のふりかえり（Wrap）・PWA |
 | [docs/reply.md](docs/reply.md) | リプライ（スレッド）: `Image.replyToId`・Web「スレッドに投稿」/Bot・メール「連」・Fediverse上の接続と繋げられないケース・ミュート・通知 |
 | [docs/favorite.md](docs/favorite.md) | リアクション（Mastodon favourite / Misskey reaction連携）のマージ表示・絵文字・TTL・定期同期・取り消し反映など全仕様 |
 | [docs/periodic-jobs.md](docs/periodic-jobs.md) | 定期ジョブ（graphile-worker crontab内蔵の15分毎メンテ） |

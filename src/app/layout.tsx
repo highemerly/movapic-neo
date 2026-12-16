@@ -9,6 +9,8 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { MenuProvider } from "@/components/layout/AppMenu";
 import { NotificationsProvider } from "@/components/layout/useUnseenNotifications";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { WrapOfferModal } from "@/components/wrap/WrapOfferModal";
+import { invitingWrapEdition } from "@/lib/wrap/config";
 import { PullToRefreshProvider } from "@/components/PullToRefresh";
 import { getSessionClaims } from "@/lib/auth/session";
 import { isAdmin } from "@/lib/auth/admin";
@@ -195,6 +197,9 @@ export default async function RootLayout({
                   />
                 </Suspense>
               )}
+              {/* 「ふりかえりを作りませんか？」: ログイン直後（対象かはログインのコールバックが判定済み）と、
+                  端末ごとの最初の訪問で1回。案内の期間かは日付だけで決まるので、ここで年を渡す（DB は読まない）。 */}
+              {claims != null && <WrapOfferModal invitingYear={invitingWrapEdition(new Date())?.year ?? null} />}
             </MenuProvider>
             </NotificationsProvider>
           </ConfirmProvider>

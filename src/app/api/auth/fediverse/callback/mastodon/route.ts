@@ -18,6 +18,7 @@ import { sanitizeRedirectUrl, LOGIN_REDIRECT_DEFAULT } from "@/lib/auth/redirect
 import { resolveLoginRedirect } from "@/lib/auth/loginRedirect";
 import { encryptToken } from "@/lib/auth/tokens";
 import { clearMastodonAppCredentials } from "@/lib/auth/mastodonApp";
+import { markWrapOfferOnLogin } from "@/lib/wrap/offer.server";
 import { createSession, getCurrentUser } from "@/lib/auth/session";
 import { extractLoginRequestInfo } from "@/lib/auth/requestInfo";
 import prisma from "@/lib/db";
@@ -211,6 +212,9 @@ export async function GET(request: NextRequest) {
       },
       extractLoginRequestInfo(request)
     );
+
+    // 年のふりかえりの案内（ログイン直後のモーダル）。対象なら Cookie を付けるだけで、失敗してもログインは止めない。
+    await markWrapOfferOnLogin(user.id).catch((e) => console.error("Wrap offer check failed:", e));
 
     // コールバックURLにリダイレクト（安全なパスのみ許可）。遷移先が既定センチネル
     // （＝特定ページへ戻る指定ではない）のときは、初回ログインなら /create?welcome=1、既存ユーザーなら

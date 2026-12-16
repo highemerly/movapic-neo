@@ -28,6 +28,16 @@ import {
   MONTHLY_COLLAGE_NOTIFICATION_TYPE,
   monthlyCollageNotificationHref,
 } from "@/lib/notifications/monthlyCollageNotificationType";
+import {
+  WRAP_INVITE_NOTIFICATION_ICON,
+  WRAP_INVITE_NOTIFICATION_TYPE,
+  wrapInviteNotificationHref,
+} from "@/lib/notifications/wrapInviteNotificationType";
+import {
+  WRAP_CREATED_NOTIFICATION_ICON,
+  WRAP_CREATED_NOTIFICATION_TYPE,
+  wrapCreatedNotificationHref,
+} from "@/lib/notifications/wrapCreatedNotificationType";
 import { NotificationBody } from "@/components/notifications/NotificationBody";
 import { useUnseenNotifications, useUnseenBadge } from "./useUnseenNotifications";
 
@@ -75,12 +85,18 @@ export function NotificationBell() {
               const isReply = n.type === REPLY_NOTIFICATION_TYPE;
               const isWelcomeBack = n.type === WELCOME_BACK_NOTIFICATION_TYPE;
               const isMonthlyCollage = n.type === MONTHLY_COLLAGE_NOTIFICATION_TYPE;
+              const isWrapInvite = n.type === WRAP_INVITE_NOTIFICATION_TYPE;
+              const isWrapCreated = n.type === WRAP_CREATED_NOTIFICATION_TYPE;
               const a = !isReminder && !isFavorite && !isReply && n.achievementKey ? resolveAchievement(n.achievementKey) : null;
               const href = makeupType
                 ? makeupNotificationHref(n.recipientUsername, n.makeup?.ym ?? null)
                 : isMonthlyCollage
                   ? monthlyCollageNotificationHref(n.recipientUsername, n.monthlyCollage)
-                  : n.image?.pageUrl ?? "/notifications";
+                  : isWrapInvite
+                    ? wrapInviteNotificationHref(n.wrapInvite)
+                    : isWrapCreated
+                      ? wrapCreatedNotificationHref(n.wrapCreated)
+                      : n.image?.pageUrl ?? "/notifications";
               return (
                 <li key={n.id}>
                   <Link href={href} className="flex items-start gap-2.5 px-3 py-2 hover:bg-accent">
@@ -100,7 +116,11 @@ export function NotificationBell() {
                                 ? WELCOME_BACK_NOTIFICATION_ICON
                                 : isMonthlyCollage
                                   ? MONTHLY_COLLAGE_NOTIFICATION_ICON
-                                  : a?.icon ?? "Trophy"
+                                  : isWrapInvite
+                                    ? WRAP_INVITE_NOTIFICATION_ICON
+                                    : isWrapCreated
+                                      ? WRAP_CREATED_NOTIFICATION_ICON
+                                      : a?.icon ?? "Trophy"
                           }
                           className="h-4 w-4"
                         />

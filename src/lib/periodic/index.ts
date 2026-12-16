@@ -19,6 +19,7 @@ import { FAVORITE_SYNC_WHERE } from "@/lib/fediverse/favoriteSyncQuery";
 import { runMonthlyMakeupGrants } from "@/lib/makeup/monthlyGrants";
 import { cleanupEmptyJobQueues } from "@/lib/queue";
 import { runMonthlyCollageNotifications } from "@/lib/notifications/monthlyCollageNotifications";
+import { runWrapInviteNotifications } from "@/lib/notifications/wrapInviteNotifications";
 import { purgeOldLoginSessions } from "@/lib/auth/loginSessionRetention";
 import { dispatchReminders, purgeOldReminders } from "@/lib/reminder/dispatch";
 
@@ -254,6 +255,16 @@ const monthlyCollage: PeriodicJob = {
 };
 
 /**
+ * 年のふりかえり（Wrap）の案内を、案内の期間中（締め日の翌日 4:00 JST〜期限）に1人1通送る。
+ * 「公開日ちょうど」ではなく「期間中でまだ送っていなければ」送る。詳細は
+ * src/lib/notifications/wrapInviteNotifications.ts。
+ */
+const wrapInvite: PeriodicJob = {
+  name: "wrap-invite",
+  run: () => runWrapInviteNotifications(),
+};
+
+/**
  * 未投稿リマインダー。JST 19〜22時台だけ、その時間帯を選んだ人のうち今日（記録日）に投稿が無い人へ
  * Bot のメンションを積む（送信は reminder-send ジョブが時間帯の中に散らして行う）。
  * 時間帯の中で4回動くが、台帳の一意制約で1人1日1通。古い台帳の削除も毎回ここで行う。
@@ -293,6 +304,7 @@ const periodicJobs: PeriodicJob[] = [
   loginSessionPurge,
   makeupPoints,
   monthlyCollage,
+  wrapInvite,
   reminderDispatch,
   queueCleanup,
 ];

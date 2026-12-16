@@ -10,6 +10,7 @@ import type { ProcessImageResult } from "@/lib/image";
 import { ImageProcessError } from "@/lib/errors";
 import { RENDER_STAGE_ERROR_STATUS, parseRenderStageError } from "@/lib/errors/renderStageError";
 import type { CalendarCollageSpec } from "@/lib/calendar/collageTypes";
+import type { WrapCollageSpec } from "@/lib/wrap/collageTypes";
 import type {
   Position,
   FontFamily,
@@ -176,6 +177,31 @@ export async function renderCalendarCollage(
     throw new Error(
       `compute render-calendar failed: ${res.status} ${res.body.toString("utf8")}`
     );
+  }
+
+  return {
+    buffer: res.body,
+    contentType: res.headers.get("Content-Type") ?? "image/jpeg",
+    width: parseInt(res.headers.get("X-Width") ?? "0", 10),
+    height: parseInt(res.headers.get("X-Height") ?? "0", 10),
+  };
+}
+
+/** 年のふりかえり（Wrap）のシェア画像を compute で生成する。images は並べる順。 */
+export async function renderWrapCollage(
+  spec: WrapCollageSpec,
+  images: Buffer[],
+  signal?: AbortSignal
+): Promise<CalendarCollageResult> {
+  const form = new FormData();
+  form.append("spec", JSON.stringify(spec));
+  images.forEach((buf, i) => {
+    form.append(`image_${i}`, bufferToBlob(buf), `image_${i}`);
+  });
+
+  const res = await computeFetch("/api/internal/render-wrap", form, signal);
+  if (!res.ok) {
+    throw new Error(`compute render-wrap failed: ${res.status} ${res.body.toString("utf8")}`);
   }
 
   return {

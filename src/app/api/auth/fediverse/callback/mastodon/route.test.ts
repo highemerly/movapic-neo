@@ -31,6 +31,7 @@ const {
   userUpdate,
   userCreate,
   grantSignupMakeupPointsMock,
+  markWrapOfferOnLoginMock,
 } = vi.hoisted(() => {
   const values = new Map<string, string>();
   const deleted: string[] = [];
@@ -56,6 +57,7 @@ const {
     userUpdate: vi.fn(),
     userCreate: vi.fn(),
     grantSignupMakeupPointsMock: vi.fn(),
+    markWrapOfferOnLoginMock: vi.fn(),
   };
 });
 
@@ -84,6 +86,9 @@ vi.mock("@/lib/db", () => ({
 
 vi.mock("@/lib/makeup/awards", () => ({
   grantSignupMakeupPoints: grantSignupMakeupPointsMock,
+}));
+vi.mock("@/lib/wrap/offer.server", () => ({
+  markWrapOfferOnLogin: markWrapOfferOnLoginMock,
 }));
 
 import { GET } from "./route";
@@ -124,6 +129,7 @@ beforeEach(() => {
   });
   getMastodonAccountMock.mockResolvedValue(ACCOUNT);
   getCurrentUserMock.mockResolvedValue(null);
+  markWrapOfferOnLoginMock.mockResolvedValue(undefined);
   instanceFindUnique.mockResolvedValue(INSTANCE);
   userFindUnique.mockResolvedValue(null);
   userCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
@@ -341,6 +347,25 @@ describe("GET /api/auth/fediverse/callback/mastodon ログイン成功", () => {
     const res = await GET(req({ code: "auth-code", state }));
 
     expect(location(res)).toBe(`${BASE_URL}/create?welcome=1`);
+    errorSpy.mockRestore();
+  });
+
+  it("ログインのたびに、ふりかえりのモーダルを出すかを判定する", async () => {
+    userFindUnique.mockResolvedValue({ id: "user-1", username: "alice" });
+    const state = primeCookies();
+    await GET(req({ code: "auth-code", state }));
+
+    expect(markWrapOfferOnLoginMock).toHaveBeenCalledWith("user-1");
+  });
+
+  it("ふりかえりの判定に失敗してもログインは成功させる", async () => {
+    markWrapOfferOnLoginMock.mockRejectedValue(new Error("db down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    userFindUnique.mockResolvedValue({ id: "user-1", username: "alice" });
+    const state = primeCookies();
+    const res = await GET(req({ code: "auth-code", state }));
+
+    expect(location(res)).toBe(`${BASE_URL}/u/alice@${SERVER}`);
     errorSpy.mockRestore();
   });
 

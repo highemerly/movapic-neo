@@ -15,6 +15,9 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   // 読ませる（Disallow するとメタを読めず URL だけ検索結果に残る。crawlers.ts 参照）が、
   // メタを尊重しない AI Bot 群は robots.txt 側で止める。
   const EMOJIS_PATH = "/docs/emojis";
+  // 年のふりかえり（/wrap）は URL を知っている人だけに見せるページ。検索エンジンにはページ側の
+  // noindex を読ませ（EMOJIS_PATH と同じ理由で Disallow しない）、メタを尊重しない AI Bot はここで止める。
+  const WRAP_PATH = "/wrap";
 
   // 既定は全許可（統計だけ Disallow）。AI Bot は専用UAグループがあると `*` ルールを
   // 見ないため、/stats はそちらのグループにも明示的に含める。
@@ -22,7 +25,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     { userAgent: "*", allow: "/", disallow: STATS_PATH },
     {
       userAgent: AI_CRAWLER_USER_AGENTS,
-      disallow: [STATS_PATH, EMOJIS_PATH, ...blocked],
+      disallow: [STATS_PATH, EMOJIS_PATH, WRAP_PATH, ...blocked],
     },
   ];
 
