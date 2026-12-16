@@ -17,6 +17,7 @@ import { decryptToken } from "@/lib/auth/tokens";
 import { processOneMention } from "@/lib/mention/processor";
 import { syncFavoriteCache } from "@/lib/fediverse/favoriteSync";
 import { runPeriodicJobs } from "@/lib/periodic";
+import { sendReminder, type ReminderSendPayload } from "@/lib/reminder/dispatch";
 import { getAdminAccts } from "@/lib/auth/admin";
 import { sendBotDirectMessage } from "@/lib/bot/notify";
 import type { MastodonNotification } from "@/lib/mention/fetcher";
@@ -39,6 +40,7 @@ export const TASK_NOTIFY_REPORT = "notify-report";
 export const TASK_DELETE_ACCOUNT = "delete-account";
 export const TASK_SYNC_FAVORITE = "sync-favorite";
 export const TASK_PERIODIC = "periodic";
+export const TASK_REMINDER_SEND = "reminder-send";
 
 /**
  * お気に入り操作後の遅延 sync の各遅延（秒。「前回からの追加秒数」）。
@@ -339,8 +341,13 @@ const syncFavoriteTask: Task = async (payload, helpers) => {
   });
 };
 
+/** 未投稿リマインダーの送信（periodic の reminder-dispatch が runAt を散らして積む）。 */
+const reminderSendTask: Task = async (payload) => {
+  await sendReminder(payload as ReminderSendPayload);
+};
+
 /**
- * 定期メンテナンス（crontab で 30分ごとに enqueue される単一ディスパッチャ）。
+ * 定期メンテナンス（crontab で 15分ごとに enqueue される単一ディスパッチャ）。
  * メンション取りこぼし回収などの複数サブジョブを順に回す。各サブジョブの失敗は
  * runPeriodicJobs 内部で隔離されるため、ここで throw されるのは想定外障害のみ。
  */
@@ -355,4 +362,5 @@ export const taskList: TaskList = {
   [TASK_DELETE_ACCOUNT]: deleteAccountTask,
   [TASK_SYNC_FAVORITE]: syncFavoriteTask,
   [TASK_PERIODIC]: periodicTask,
+  [TASK_REMINDER_SEND]: reminderSendTask,
 };

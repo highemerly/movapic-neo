@@ -29,6 +29,13 @@ import { BlockCrawlersToggle } from "./BlockCrawlersToggle";
 import { DefaultsEditor } from "./DefaultsEditor";
 import { SettingsNav } from "./SettingsNav";
 import { DayBoundarySelector } from "./DayBoundarySelector";
+import { ReminderSelector } from "./ReminderSelector";
+import {
+  botProfileUrl,
+  DEFAULT_REMINDER_VISIBILITY,
+  isValidReminderHour,
+  isValidReminderVisibility,
+} from "@/lib/reminder/plan";
 import { hourOn, todayOf, upcomingChanges } from "@/lib/dayClock";
 import { loadSchedule } from "@/lib/dayClock.server";
 import {
@@ -92,6 +99,8 @@ export default async function SettingsPage() {
       defaultCameraOption: true,
       showLocationMap: true,
       blockCrawlers: true,
+      reminderHour: true,
+      reminderVisibility: true,
     },
   });
 
@@ -100,6 +109,11 @@ export default async function SettingsPage() {
   const now = new Date();
   const todayHour = hourOn(boundarySchedule, todayOf(boundarySchedule, now));
   const upcomingBoundaries = upcomingChanges(boundarySchedule, now);
+
+  // 未投稿リマインダー。値は DB の CHECK で制限済み（時間帯 19〜22 / 公開範囲 private・direct）。
+  const reminderHour = preferences?.reminderHour ?? null;
+  const botAcct = process.env.MASTODON_BOT_ACCT || "";
+  const botUrl = botProfileUrl(process.env.MASTODON_BOT_INSTANCE_URL || "", botAcct);
 
   // 自分の /u/ パスセグメント（LocationMapToggle の「自分の地図」リンク用）
   const selfSeg = userPathSegment(user.username, user.instance.domain, getHomeServer());
@@ -177,9 +191,20 @@ export default async function SettingsPage() {
           )}
         </SettingsSection>
 
-        {/* 高度な設定（日付の区切り＝皆勤賞・カレンダー・連続投稿の「1日」。仕様は docs/features.md「日付の区切り」） */}
+        {/* 高度な設定（日付の区切り＝皆勤賞・カレンダー・連続投稿の「1日」。仕様は docs/features.md「日付の区切り」。
+            未投稿リマインダーは「その1日」に投稿が無いと届くので、区切りの隣に置く） */}
         <SettingsSection id="advanced" icon={Settings2} title="高度な設定">
           <DayBoundarySelector initialTodayHour={todayHour} initialUpcoming={upcomingBoundaries} />
+          <ReminderSelector
+            initialHour={isValidReminderHour(reminderHour) ? reminderHour : null}
+            initialVisibility={
+              isValidReminderVisibility(preferences?.reminderVisibility)
+                ? preferences.reminderVisibility
+                : DEFAULT_REMINDER_VISIBILITY
+            }
+            botAcct={botAcct}
+            botUrl={botUrl}
+          />
         </SettingsSection>
 
         {/* プライバシー（公開範囲のオプトイン設定） */}

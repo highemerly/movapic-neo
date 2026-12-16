@@ -70,6 +70,12 @@ model User {
   // 検索エンジン/AI Botのクロール拒否オプトイン。デフォルトoff（=従来どおり許可）。
   // ON → /u/[username] 配下を検索エンジンに noindex（generateMetadata）し、AI BotをrobotsでDisallow。
   blockCrawlers       Boolean @default(false) @map("block_crawlers")
+  // 未投稿リマインダーの時間帯（JST の時。19〜22）。null=オフ。値の制限は migration の CHECK にだけある。
+  // 仕様は docs/features.md「未投稿リマインダー」・判定は src/lib/reminder/plan.ts。
+  reminderHour        Int?    @map("reminder_hour")
+  // リマインダーの公開範囲（"direct" | "unlisted"）。既定は direct（未投稿であることを本人以外に見せない）。
+  // direct は Bot をフォローしていないと Mastodon の既定の通知ポリシーで「保留中」に入るので unlisted も選べる。
+  reminderVisibility  String  @default("direct") @map("reminder_visibility") @db.VarChar(20)
 
   // 利用規約・プライバシーポリシーへの同意日時。null=未同意。
   // 初回ログイン直後に /welcome で同意を取り記録する（以降は再提示しない）。
@@ -91,6 +97,7 @@ model User {
   customEmojis        CustomEmoji[]
   makeupPointGrants   MakeupPointGrant[]
   dayBoundarySettings DayBoundarySetting[]
+  botReminders        BotReminder[]
 
   @@unique([instanceId, remoteId])
   @@unique([instanceId, username])
@@ -420,6 +427,29 @@ model BotState {
   updatedAt          DateTime @updatedAt @map("updated_at")
 
   @@map("bot_state")
+}
+
+// 未投稿リマインダーの送信台帳。1人1日（記録日）1行＝1通まで（時間帯を変えても同じ日に2通目は送らない）。
+// 定期ジョブは時間帯の中で15分ごとに何度も動くので、二重送信はこの一意制約と status の確保で防ぐ。
+// status: scheduled（送信ジョブを積んだ）→ sending（送信ジョブが確保した）→ sent / skipped / failed。
+// failed は再試行しない（Mastodon の投稿は冪等でなく、二重に送りうるため）。92日で消す。
+model BotReminder {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  postDate    DateTime  @map("post_date") @db.Date
+  hour        Int
+  status      String    @db.VarChar(20)
+  scheduledAt DateTime  @map("scheduled_at")
+  sentAt      DateTime? @map("sent_at")
+  botStatusId String?   @map("bot_status_id") @db.VarChar(64)
+  error       String?   @db.VarChar(200)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postDate])
+  @@index([createdAt])
+  @@map("bot_reminders")
 }
 
 // 処理済みメンション

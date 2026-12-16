@@ -1,7 +1,7 @@
 /**
  * 定期ジョブ（periodic）を手動実行するスクリプト。
  *
- * 本番では worker-front が graphile-worker の crontab で30分ごとに回すが、動作確認や
+ * 本番では worker-front が graphile-worker の crontab で15分ごとに回すが、動作確認や
  * バックログ消化のために手元から1回だけ叩きたいときに使う。
  *
  * 使用方法（env は .env.local → .env の順に自動ロード。シェルの環境変数が最優先）:

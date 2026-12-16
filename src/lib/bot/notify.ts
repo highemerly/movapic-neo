@@ -1,8 +1,8 @@
 /**
- * Bot から管理者への direct（DM）通知。
+ * Bot からの単発投稿（返信ではない）。
  *
- * 通報など運営者向けのお知らせを、メンション Bot アカウントから
- * 管理者の acct 宛に visibility=direct で投稿する。返信ではなく単発投稿。
+ * - sendBotDirectMessage: 通報など運営者向けのお知らせを、管理者の acct 宛に direct で送る。
+ * - sendBotMention: 利用者1人へのメンション（未投稿リマインダー）。結果を台帳に残すため成否を返す。
  */
 
 import { USER_AGENT } from "@/lib/userAgent";
@@ -55,5 +55,45 @@ export async function sendBotDirectMessage(
 
   if (!response.ok) {
     console.error(`[bot-notify] direct 投稿失敗: ${response.status}`);
+  }
+}
+
+export type BotMentionResult =
+  | { ok: true; statusId: string }
+  | { ok: false; reason: string };
+
+/**
+ * 利用者1人へ、本文（宛先のメンションを含む）をそのまま Bot から投稿する。
+ * 失敗しても例外は投げず、理由を返す（呼び出し側が台帳に残す）。再試行はしない
+ * （Mastodon の投稿は冪等でなく、タイムアウト後に実は届いていた場合に二重になるため）。
+ */
+export async function sendBotMention(
+  statusText: string,
+  visibility: "direct" | "unlisted"
+): Promise<BotMentionResult> {
+  const accessToken = getBotAccessToken();
+  const instanceUrl = getBotInstanceUrl();
+  if (!accessToken || !instanceUrl) {
+    return { ok: false, reason: "bot-not-configured" };
+  }
+
+  try {
+    const response = await fetch(`${instanceUrl}/api/v1/statuses`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        "User-Agent": USER_AGENT,
+      },
+      body: JSON.stringify({ status: statusText, visibility }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+    });
+    if (!response.ok) {
+      return { ok: false, reason: `http-${response.status}` };
+    }
+    const status = (await response.json()) as { id?: unknown };
+    return { ok: true, statusId: String(status.id ?? "") };
+  } catch (err) {
+    return { ok: false, reason: err instanceof Error ? err.name : "unknown" };
   }
 }

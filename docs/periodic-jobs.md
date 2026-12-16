@@ -1,6 +1,6 @@
 # 定期ジョブ
 
-30分ごとの定期メンテナンス。**graphile-worker の crontab で worker-front 常駐ランナー自身が `periodic` タスクを enqueue** する（k8s CronJob・curl Pod・cloudflare 経由の HTTP 往復は無し＝完全にプロセス内部へ閉じている）。worker-front は必ず1Pod のため発火重複なし。
+15分ごとの定期メンテナンス（以前は30分。未投稿リマインダーが時間帯の中で取りこぼしを拾い直せるように短くした。どのサブジョブも周期に依存しない）。**graphile-worker の crontab で worker-front 常駐ランナー自身が `periodic` タスクを enqueue** する（k8s CronJob・curl Pod・cloudflare 経由の HTTP 往復は無し＝完全にプロセス内部へ閉じている）。worker-front は必ず1Pod のため発火重複なし。
 
 - 単一ディスパッチャ `periodic`（[tasks.ts](../src/lib/queue/tasks.ts)）が複数サブジョブを順に回す。実体は [src/lib/periodic/index.ts](../src/lib/periodic/index.ts) の `runPeriodicJobs()`。各サブジョブは try/catch で隔離（1つ失敗しても他は続行）。crontab 文字列は [src/lib/queue/index.ts](../src/lib/queue/index.ts) の `CRONTAB`。
 
@@ -12,6 +12,7 @@
 - `login-session-purge`: 保存期間（92日）を過ぎたログイン履歴（`login_sessions`。IP・User-Agent・接続元を持つ）を全ユーザー分削除。**プライバシーポリシーの約束**（セッション履歴は92日で消去）を守るための処理なので、止めない・期間を延ばさない。以前はログインのたびに本人分だけ消していたため、ログインしなくなった人の履歴が残り続けた。行を消すとその jti の Cookie も認証を通らなくなり、「ログインから最長92日」がちょうど守られる（スライディング更新は92日で延長を止めるが、最後の7日窓が Cookie に残るため）。実装は [loginSessionRetention.ts](../src/lib/auth/loginSessionRetention.ts)。
 - `makeup-points`: 皆勤賞の穴埋めポイントの月次付与（2026-10 分から）。`favor-monthly`（FAVOR_SERVERS 所属へ当月+1pt）と、11日 4:00 JST 以降の `monthly-catchup`（先月からいて先月が皆勤でなかった人へ当月+1pt）と、期間中のイベント（[events.ts](../src/lib/makeup/events.ts)）の付与。crontab は UTC 基準なので「1日／11日」は cron 式で書かず、ジョブ内で日付を見る。日付は**全員共通の時計（4時区切り `LATEST_CLOCK`）**で見て、付与は全員が同じ月にいる間（1日 4:00〜月末 24:00 JST）だけ行う。月は人によって始まる時刻が違う（[日付の区切り](./features.md#日付の区切り) 0〜4 時）ため、1日 0:00〜4:00 に前月分を配ると区切りの遅い人の終わった月が動き、catchup を全員の締切より前に配ると二重取りが成立する。「その日以降で当月の台帳行が無ければ付与」なので、ジョブ停止で日付を跨いでも次の実行で拾い、二重付与は台帳の一意制約が弾く。catchup の「先月が皆勤でない」は Achievement 行ではなくデータから再計算し、皆勤ならここで👑を確定付与する。1回あたり理由ごとに200人まで。実装は [monthlyGrants.ts](../src/lib/makeup/monthlyGrants.ts)。
 - `monthly-collage`: 月初に、先月カレンダーに写真がある（公開・非表示でない投稿がある）ユーザーへ「先月の月次画像を作れます」通知（`monthly-collage`）を作る。通知からは先月のカレンダーを月次画像のダイアログを開いた状態で表示する（`?collage=1`）。`makeup-points` と同じく cron 式で1日を書かず、全員共通の時計で「当月に入っていて（1日 4:00 JST 以降）先月分が未送信なら送る」。先月に写真があるかは記録日（`post_date`）で見る。二重作成は決定的な通知 id（`monthly-collage-<userId>-<YYYY-MM>`）で弾く。1回あたり200人まで。実装は [monthlyCollageNotifications.ts](../src/lib/notifications/monthlyCollageNotifications.ts)。
+- `reminder-dispatch`: 未投稿リマインダー（[機能の仕様](./features.md#未投稿リマインダー)）。JST 19〜22時台だけ、その時間帯を選んだ人のうち今日（記録日）に投稿が無い人の台帳（`bot_reminders`）を作り、送信ジョブ `reminder-send`（maxAttempts=1）を時間帯の頭+55分までに散らして積む。時間帯の中で4回（:00/:15/:30/:45）動くが、台帳の一意制約で1人1日1通。92日を過ぎた台帳の削除も毎回行う。実装は [dispatch.ts](../src/lib/reminder/dispatch.ts)。
 - `queue-cleanup`: 参照するジョブが無くなった名前付きキュー（`graphile_worker` の job_queues 行）の削除（`cleanup({ tasks: ["GC_JOB_QUEUES"] })`）。Bot・メール投稿は「連」（[リプライ仕様](./reply.md)）の 1→2→3 の順を保つため送信者ごとの `queueName` で直列化しており、キュー行が送信者の数だけ残るため。
 
 ## graphile-worker のスキーマ更新

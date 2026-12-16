@@ -22,6 +22,7 @@ import {
   TASK_DELETE_ACCOUNT,
   TASK_SYNC_FAVORITE,
   TASK_PERIODIC,
+  TASK_REMINDER_SEND,
   FAVORITE_SYNC_DELAYS_SEC,
   type ProcessMentionPayload,
   type ProcessEmailPayload,
@@ -29,16 +30,19 @@ import {
   type DeleteAccountPayload,
   type SyncFavoritePayload,
 } from "./tasks";
+import type { ReminderSendPayload } from "@/lib/reminder/dispatch";
 import { workerRunnerStatus } from "./runnerStatus";
 
 const MAX_ATTEMPTS = 3;
 
 /**
- * 定期ジョブの crontab。worker-front の常駐ランナー自身が 30分ごとに `periodic`
+ * 定期ジョブの crontab。worker-front の常駐ランナー自身が 15分ごとに `periodic`
  * タスクを enqueue する（k8s CronJob・curl Pod・HTTP 往復は不要）。
  * worker-front は必ず1Pod のため発火重複は起きない。
+ * 15分なのは、未投稿リマインダー（reminder-dispatch）が時間帯（1時間）の中で取りこぼしを拾い直せるようにするため
+ * （以前は30分）。サブジョブはどれも周期に依存しない（「未処理なら処理する」＋一意制約）。
  */
-const CRONTAB = `*/30 * * * * ${TASK_PERIODIC}`;
+const CRONTAB = `*/15 * * * * ${TASK_PERIODIC}`;
 
 function getConnectionString(): string {
   const cs = process.env.DATABASE_URL;
@@ -141,6 +145,19 @@ export async function enqueueFavoriteSync(
   });
 }
 
+/**
+ * 未投稿リマインダーの送信ジョブを runAt に積む。jobKey（ユーザー×記録日）で二重投入を畳む。
+ * 再試行しない（maxAttempts=1）: Mastodon の投稿は冪等でなく、タイムアウト後に実は届いていると二重になるため。
+ */
+export async function enqueueReminderSend(
+  payload: ReminderSendPayload,
+  runAt: Date,
+  jobKey: string
+): Promise<void> {
+  const utils = await getWorkerUtils();
+  await utils.addJob(TASK_REMINDER_SEND, payload, { runAt, jobKey, maxAttempts: 1 });
+}
+
 /** アカウント削除に伴う S3 後始末ジョブを enqueue。userId で dedup（二重投入を防ぐ）。 */
 export async function enqueueDeleteAccount(
   payload: DeleteAccountPayload
@@ -202,7 +219,7 @@ async function superviseRunner(): Promise<void> {
         // LISTEN/NOTIFY で即時起床。取りこぼし対策に短いポーリングも併用される。
         pollInterval: 2000,
         taskList,
-        // 定期ジョブのスケジューラ（30分ごとに periodic タスクを enqueue）。
+        // 定期ジョブのスケジューラ（15分ごとに periodic タスクを enqueue）。
         crontab: CRONTAB,
       });
       backoff = RUNNER_INITIAL_BACKOFF_MS; // 起動成功でバックオフをリセット

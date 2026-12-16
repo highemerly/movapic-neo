@@ -13,6 +13,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import prisma from "@/lib/db";
 import { ROBOTS_BLOCKLIST_TAG } from "@/lib/crawlers";
 import { onProfileUpdated } from "@/lib/achievements/profileTriggers";
+import { isValidReminderHour, isValidReminderVisibility } from "@/lib/reminder/plan";
 
 /**
  * 認証済みユーザー向けレスポンス用ヘルパー。
@@ -63,6 +64,8 @@ export async function PATCH(request: NextRequest) {
       mentionKeep?: boolean;
       showLocationMap?: boolean;
       blockCrawlers?: boolean;
+      reminderHour?: number | null;
+      reminderVisibility?: string;
     } = {};
 
     // bioの更新
@@ -121,6 +124,28 @@ export async function PATCH(request: NextRequest) {
       updateData.blockCrawlers = body.blockCrawlers;
     }
 
+    // 未投稿リマインダーの時間帯（19〜22。null=オフ）
+    if (body.reminderHour !== undefined) {
+      if (body.reminderHour !== null && !isValidReminderHour(body.reminderHour)) {
+        return jsonNoStore(
+          { error: "reminderHourは19〜22またはnullである必要があります" },
+          { status: 400 }
+        );
+      }
+      updateData.reminderHour = body.reminderHour;
+    }
+
+    // 未投稿リマインダーの公開範囲（private / direct）
+    if (body.reminderVisibility !== undefined) {
+      if (!isValidReminderVisibility(body.reminderVisibility)) {
+        return jsonNoStore(
+          { error: "reminderVisibilityはdirectまたはunlistedである必要があります" },
+          { status: 400 }
+        );
+      }
+      updateData.reminderVisibility = body.reminderVisibility;
+    }
+
     // 更新するフィールドがない場合
     if (Object.keys(updateData).length === 0) {
       return jsonNoStore(
@@ -137,6 +162,8 @@ export async function PATCH(request: NextRequest) {
         mentionKeep: true,
         showLocationMap: true,
         blockCrawlers: true,
+        reminderHour: true,
+        reminderVisibility: true,
       },
     });
 
@@ -157,6 +184,8 @@ export async function PATCH(request: NextRequest) {
       mentionKeep: updatedUser.mentionKeep,
       showLocationMap: updatedUser.showLocationMap,
       blockCrawlers: updatedUser.blockCrawlers,
+      reminderHour: updatedUser.reminderHour,
+      reminderVisibility: updatedUser.reminderVisibility,
     });
   } catch (error) {
     console.error("Failed to update profile:", error);

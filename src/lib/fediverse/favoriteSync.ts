@@ -40,7 +40,7 @@ import type { ReactionTotalsCache } from "@/lib/reactions/types";
 const OWNER_FAVOURITER_LIMIT = 40;
 // オーナーインスタンスへ連合が伝播するのを待つ猶予。付けた直後（まだ相手サーバーの一覧に
 // 出ていない）を取り消しと誤検知しないための緩衝。
-// 判定は閲覧時（GET）の同期でも走り、投稿直後は TTL が1分まで詰まる＝定期の30分間隔より
+// 判定は閲覧時（GET）の同期でも走り、投稿直後は TTL が1分まで詰まる＝定期の15分間隔より
 // はるかに早く回るため、猶予は「相手サーバーの配送キューが詰まっていても届く」時間で取る。
 const UNFAVORITE_GRACE_MS = 60 * 60 * 1000;
 
