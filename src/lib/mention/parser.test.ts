@@ -154,6 +154,14 @@ describe("parseMentionContent - オプション解析", () => {
     expect(result.options.position).toBe("top");
     expect(result.options.color).toBe("white"); // デフォルトのまま
   });
+
+  it("constructor / toString など、表に無い継承プロパティ名はオプションとして扱わない", () => {
+    const plain = parseMentionContent(`<p>@${BOT_ACCT} テスト</p>`, BOT_ACCT);
+    for (const token of ["constructor", "toString", "hasOwnProperty", "valueOf", "__proto__"]) {
+      const result = parseMentionContent(`<p>@${BOT_ACCT} [${token}] テスト</p>`, BOT_ACCT);
+      expect(result.options).toEqual(plain.options);
+    }
+  });
 });
 
 describe("parseMentionContent - ユーザーデフォルト設定", () => {

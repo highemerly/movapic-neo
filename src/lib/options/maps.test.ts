@@ -54,3 +54,18 @@ describe("キーワード→オプション値マップ（メール/メンショ
     expect(VISIBILITY_MAP["local"]).toBeUndefined();
   });
 });
+
+describe("キーワード表は表に書いたキーにだけ一致する", () => {
+  it("継承プロパティ名（constructor / toString など）は undefined", () => {
+    const maps = { POSITION_MAP, COLOR_MAP, SIZE_MAP, FONT_MAP, ARRANGEMENT_MAP, VISIBILITY_MAP };
+    for (const [name, map] of Object.entries(maps)) {
+      for (const key of ["constructor", "toString", "hasOwnProperty", "valueOf", "__proto__"]) {
+        expect(map[key], `${name}[${key}]`).toBeUndefined();
+      }
+    }
+  });
+
+  it("書き換えできない", () => {
+    expect(Object.isFrozen(POSITION_MAP)).toBe(true);
+  });
+});
