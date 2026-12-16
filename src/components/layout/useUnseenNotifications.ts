@@ -15,6 +15,8 @@ import type { MakeupPointFeedData } from "@/lib/makeup/notificationTypes";
 import type { ReplyFeedData } from "@/lib/notifications/replyNotificationType";
 import type { WelcomeBackNotificationData } from "@/lib/notifications/welcomeBackNotificationType";
 import type { MonthlyCollageNotificationData } from "@/lib/notifications/monthlyCollageNotificationType";
+import type { WrapInviteNotificationData } from "@/lib/notifications/wrapInviteNotificationType";
+import type { WrapCreatedNotificationData } from "@/lib/notifications/wrapCreatedNotificationType";
 
 const COOKIE_NAME = "not";
 
@@ -45,6 +47,10 @@ export type NotificationItem = {
   welcomeBack: WelcomeBackNotificationData | null;
   /** type="monthly-collage" のとき、対象月（NotificationFeedItem.monthlyCollage と同形）。 */
   monthlyCollage: MonthlyCollageNotificationData | null;
+  /** type="wrap-invite" のとき、対象の年（NotificationFeedItem.wrapInvite と同形）。 */
+  wrapInvite: WrapInviteNotificationData | null;
+  /** type="wrap-created" のとき、作ったページの年と slug（NotificationFeedItem.wrapCreated と同形）。 */
+  wrapCreated: WrapCreatedNotificationData | null;
   recipientUsername: string;
 };
 

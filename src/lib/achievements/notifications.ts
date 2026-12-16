@@ -28,6 +28,16 @@ import {
   type MonthlyCollageNotificationData,
 } from "@/lib/notifications/monthlyCollageNotificationType";
 import {
+  WRAP_INVITE_NOTIFICATION_TYPE,
+  toWrapInviteNotificationData,
+  type WrapInviteNotificationData,
+} from "@/lib/notifications/wrapInviteNotificationType";
+import {
+  WRAP_CREATED_NOTIFICATION_TYPE,
+  toWrapCreatedNotificationData,
+  type WrapCreatedNotificationData,
+} from "@/lib/notifications/wrapCreatedNotificationType";
+import {
   MAKEUP_NOTIFICATION_TYPES,
   isMakeupNotificationType,
   makeupNotificationYm,
@@ -71,6 +81,10 @@ export interface NotificationFeedItem {
   welcomeBack: WelcomeBackNotificationData | null;
   /** type="monthly-collage" のとき、対象月（読めない旧形式なら null）。 */
   monthlyCollage: MonthlyCollageNotificationData | null;
+  /** type="wrap-invite" のとき、対象の年（読めない形なら null）。 */
+  wrapInvite: WrapInviteNotificationData | null;
+  /** type="wrap-created" のとき、作ったページの年と slug（読めない形なら null）。 */
+  wrapCreated: WrapCreatedNotificationData | null;
   /** 受信者の /u/ パスセグメント（既定インスタンスは素のusername、他は username@domain）。
    *  makeup-reminder のカレンダー遷移などのリンク生成に使う。 */
   recipientUsername: string;
@@ -203,6 +217,10 @@ export async function getRecentNotifications(
         r.type === MONTHLY_COLLAGE_NOTIFICATION_TYPE
           ? toMonthlyCollageNotificationData(r.data)
           : null,
+      wrapInvite:
+        r.type === WRAP_INVITE_NOTIFICATION_TYPE ? toWrapInviteNotificationData(r.data) : null,
+      wrapCreated:
+        r.type === WRAP_CREATED_NOTIFICATION_TYPE ? toWrapCreatedNotificationData(r.data) : null,
     });
   }
   return items;

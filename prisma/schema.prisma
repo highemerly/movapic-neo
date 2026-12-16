@@ -98,6 +98,7 @@ model User {
   makeupPointGrants   MakeupPointGrant[]
   dayBoundarySettings DayBoundarySetting[]
   botReminders        BotReminder[]
+  wraps               Wrap[]
 
   @@unique([instanceId, remoteId])
   @@unique([instanceId, username])
@@ -450,6 +451,25 @@ model BotReminder {
   @@unique([userId, postDate])
   @@index([createdAt])
   @@map("bot_reminders")
+}
+
+// 年のふりかえり（Wrap）のページ。本人が作成ボタンを押したときだけ1行できる。
+// 中身（数字・写真）は持たず、表示のたびに締め日までの投稿から計算する（src/lib/wrap）。
+// 持たないのは、作った後に取り下げ・削除した写真を、共有済みのページに出し続けないため。
+// slug はページの URL（/wrap/<year>/<slug>）。推測できない乱数にして、URL を知っている人だけが見られる
+// ようにする（ユーザー名の URL にすると、本人が共有していないのに誰でも開けてしまう）。
+// 1人1年1行。削除すると URL は無効になり、作り直すと別の slug になる。
+model Wrap {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  year      Int
+  slug      String   @unique @db.VarChar(32)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
+  @@map("wraps")
 }
 
 // 処理済みメンション

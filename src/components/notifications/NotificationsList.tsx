@@ -22,6 +22,16 @@ import {
   MONTHLY_COLLAGE_NOTIFICATION_TYPE,
   monthlyCollageNotificationHref,
 } from "@/lib/notifications/monthlyCollageNotificationType";
+import {
+  WRAP_INVITE_NOTIFICATION_ICON,
+  WRAP_INVITE_NOTIFICATION_TYPE,
+  wrapInviteNotificationHref,
+} from "@/lib/notifications/wrapInviteNotificationType";
+import {
+  WRAP_CREATED_NOTIFICATION_ICON,
+  WRAP_CREATED_NOTIFICATION_TYPE,
+  wrapCreatedNotificationHref,
+} from "@/lib/notifications/wrapCreatedNotificationType";
 
 type Category = "favorite" | "reply" | "achievement" | "other";
 
@@ -103,12 +113,18 @@ export function NotificationsList({
             const isReply = n.type === REPLY_NOTIFICATION_TYPE;
             const isWelcomeBack = n.type === WELCOME_BACK_NOTIFICATION_TYPE;
             const isMonthlyCollage = n.type === MONTHLY_COLLAGE_NOTIFICATION_TYPE;
+            const isWrapInvite = n.type === WRAP_INVITE_NOTIFICATION_TYPE;
+            const isWrapCreated = n.type === WRAP_CREATED_NOTIFICATION_TYPE;
             const a = !isReminder && !isFavorite && !isReply && n.achievementKey ? resolveAchievement(n.achievementKey) : null;
             const href = makeupType
               ? makeupNotificationHref(selfSeg, n.makeup?.ym ?? null)
               : isMonthlyCollage
                 ? monthlyCollageNotificationHref(selfSeg, n.monthlyCollage)
-                : n.image?.pageUrl ?? `/u/${selfSeg}/achievements`;
+                : isWrapInvite
+                  ? wrapInviteNotificationHref(n.wrapInvite)
+                  : isWrapCreated
+                    ? wrapCreatedNotificationHref(n.wrapCreated)
+                    : n.image?.pageUrl ?? `/u/${selfSeg}/achievements`;
             return (
               <li key={n.id}>
                 <Link
@@ -132,7 +148,11 @@ export function NotificationsList({
                               ? WELCOME_BACK_NOTIFICATION_ICON
                               : isMonthlyCollage
                                 ? MONTHLY_COLLAGE_NOTIFICATION_ICON
-                                : a?.icon ?? "Trophy"
+                                : isWrapInvite
+                                  ? WRAP_INVITE_NOTIFICATION_ICON
+                                  : isWrapCreated
+                                    ? WRAP_CREATED_NOTIFICATION_ICON
+                                    : a?.icon ?? "Trophy"
                         }
                         className="h-7 w-7"
                       />

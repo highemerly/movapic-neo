@@ -11,6 +11,7 @@ import { verifyMiAuthSignature } from "@/lib/auth/crypto";
 import { sanitizeRedirectUrl } from "@/lib/auth/redirectUrl";
 import { resolveLoginRedirect } from "@/lib/auth/loginRedirect";
 import { encryptToken } from "@/lib/auth/tokens";
+import { markWrapOfferOnLogin } from "@/lib/wrap/offer.server";
 import { createSession, getCurrentUser } from "@/lib/auth/session";
 import { extractLoginRequestInfo } from "@/lib/auth/requestInfo";
 import prisma from "@/lib/db";
@@ -161,6 +162,9 @@ export async function GET(request: NextRequest) {
       },
       extractLoginRequestInfo(request)
     );
+
+    // 年のふりかえりの案内（ログイン直後のモーダル）。対象なら Cookie を付けるだけで、失敗してもログインは止めない。
+    await markWrapOfferOnLogin(user.id).catch((e) => console.error("Wrap offer check failed:", e));
 
     // 遷移先が既定センチネルのときは、初回ログインなら /create?welcome=1、
     // 既存ユーザーなら自分のユーザーページへ。明示的な returnTo はそのまま尊重する。

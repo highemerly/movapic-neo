@@ -230,6 +230,11 @@ export function PrivacyContent() {
             ],
             ["ann", "運営からのお知らせを既読管理するため", "180日間"],
             ["not", "通知を既読管理するため", "1年間"],
+            [
+              "wrap_offer",
+              "ログインの直後に、年のふりかえりの案内を一度だけ表示するため",
+              "10分間（表示した時点で削除）",
+            ],
           ]}
         />
         <p className="text-sm text-muted-foreground mt-3">
@@ -247,6 +252,7 @@ export function PrivacyContent() {
             ["shamezo:gallery-layout", "localStorage", "写真一覧のレイアウトの設定を記憶するため"],
             ["shamezo:recent-reactions", "localStorage", "よく使うリアクションを表示するため"],
             ["shamezo:pwa-suggest", "localStorage", "ホーム画面への追加の案内を出す頻度を調整するため"],
+            ["shamezo:wrap-offer-seen", "localStorage", "年のふりかえりの案内を、この端末で一度だけ表示するため"],
             [
               "shamezo:timeline:（ユーザー名または絞り込み条件）",
               "sessionStorage",
@@ -357,7 +363,7 @@ export function PrivacyContent() {
         </p>
       </Section>
 
-      <p className="text-xs text-muted-foreground text-center">最終更新日：2026年12月8日</p>
+      <p className="text-xs text-muted-foreground text-center">最終更新日：2026年12月16日</p>
     </div>
   );
 }

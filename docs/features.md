@@ -1,4 +1,4 @@
-# 機能詳細（認証／カレンダー／日付の区切り／実績／PWA）
+# 機能詳細（認証／カレンダー／日付の区切り／実績／ふりかえり／PWA）
 
 ## Fediverse認証
 - 対応: Mastodon（OAuth 2.0）/ Misskey（MiAuth）。インスタンス検出はnodeinfoで自動判定。セッションはJWT（7日・httpOnly Cookie）。
@@ -54,7 +54,7 @@
 - 例外はリアクション起点の実績（`trigger: "reaction"`）。投稿と無関係に増減するため、**リアクションの書き込み（PUT）と `Image.favoriteCount` を更新した瞬間**だけで評価する（[reactionTriggers.ts](../src/lib/achievements/reactionTriggers.ts)）。
 - **追加・変更の手順と不変条件は [`src/lib/achievements/README.md`](../src/lib/achievements/README.md) に集約**（keyは永続でリネーム禁止、しきい値は `>=`、live と backfill の集計を必ず同期 等）。
 - 既存ユーザーへの反映: `DATABASE_URL=... npx tsx scripts/backfill-achievements.ts`（冪等）。
-- 通知の種別（`Notification.type`）: `achievement` / `favorite` / `makeup-*` / `reply`（スレッドに投稿された。[リプライ仕様](./reply.md)）/ `welcome-back`（下記「おかえり」）/ `monthly-collage`（月初に先月の月次画像を作れると知らせる。[定期ジョブ](./periodic-jobs.md)）。表示文言は種別ごとに1モジュールへ集約し、ベル（[NotificationBell](../src/components/layout/NotificationBell.tsx)）と通知一覧（[NotificationsList](../src/components/notifications/NotificationsList.tsx)）は共通の [NotificationBody](../src/components/notifications/NotificationBody.tsx) で本文を組む（二重に書かない）。本文は2行で、1行目は「絵文字＋要点」（例: `🎉❤❤＋2`・`🏆実績名`・`🖼️10月のまとめ`）、2行目はベルでは短い体言止め・通知一覧では文章（詳細は（）に入れて「。」で終える）。リアクション・スレッドは2行目の先頭に相手のアイコンを置き「👤👤 さんからリアクションを受信」のように主語にする（絵文字・アイコンだけに削ったら何の通知か分からなくなったため、2行目で必ず言葉にする）。形は [lines.ts](../src/lib/notifications/lines.ts)。ミュート相手の通知と、写真が削除されたリアクション・スレッド通知は読み取り時（[getRecentNotifications](../src/lib/achievements/notifications.ts)）に落とす（実績通知は写真が消えても実績が残るので出す）。
+- 通知の種別（`Notification.type`）: `achievement` / `favorite` / `makeup-*` / `reply`（スレッドに投稿された。[リプライ仕様](./reply.md)）/ `welcome-back`（下記「おかえり」）/ `monthly-collage`（月初に先月の月次画像を作れると知らせる。[定期ジョブ](./periodic-jobs.md)）/ `wrap-invite`（年のふりかえりを作れると知らせる）/ `wrap-created`（年のふりかえりのページを作った。ページへのリンク付き）。どちらも下記「年のふりかえり（Wrap）」。表示文言は種別ごとに1モジュールへ集約し、ベル（[NotificationBell](../src/components/layout/NotificationBell.tsx)）と通知一覧（[NotificationsList](../src/components/notifications/NotificationsList.tsx)）は共通の [NotificationBody](../src/components/notifications/NotificationBody.tsx) で本文を組む（二重に書かない）。本文は2行で、1行目は「絵文字＋要点」（例: `🎉❤❤＋2`・`🏆実績名`・`🖼️10月のまとめ`）、2行目はベルでは短い体言止め・通知一覧では文章（詳細は（）に入れて「。」で終える）。リアクション・スレッドは2行目の先頭に相手のアイコンを置き「👤👤 さんからリアクションを受信」のように主語にする（絵文字・アイコンだけに削ったら何の通知か分からなくなったため、2行目で必ず言葉にする）。形は [lines.ts](../src/lib/notifications/lines.ts)。ミュート相手の通知と、写真が削除されたリアクション・スレッド通知は読み取り時（[getRecentNotifications](../src/lib/achievements/notifications.ts)）に落とす（実績通知は写真が消えても実績が残るので出す）。
 
 ### おかえり（しばらく空いた後の投稿）
 - 前回の投稿から **記録日で30日以上** 空いた投稿で、本人に `welcome-back` 通知を作る（何日ぶりか・その投稿の写真付き）。習慣が途切れた人が戻ってきたとき、途切れた事実ではなく戻ってきたことを肯定するため。
@@ -75,6 +75,31 @@
 - **再試行しない**: Mastodon の投稿は冪等でなく、タイムアウト後に実は届いていると二重になるため（[投稿失敗時](./posting.md#投稿失敗時自動で再試行しない)と同じ方針）。失敗は台帳に `failed` と理由を残す。
 - 文面は「@{acct} まだ今日の写真がSHAMEZOに投稿されていません！ 画像と文字を返信して、連続投稿記録を続けましょう！」＋改行＋「または、Webから投稿: {アプリの URL}/create」（[plan.ts](../src/lib/reminder/plan.ts) の `buildReminderMessage`）。
 - 判定・送信時刻・文面は [plan.ts](../src/lib/reminder/plan.ts)（純粋・テスト済み）、DB と送信は [dispatch.ts](../src/lib/reminder/dispatch.ts)。送る相手の確認は `npx tsx scripts/run-reminder-dispatch.ts 19`（何も作らない・送らない）。動作確認で1人だけに実際に送るときは `--user name@domain --send`（時間帯の外でも送る。送るのは起動中のワーカー）。
+
+## 年のふりかえり（Wrap）
+その年の記録を1ページにまとめ、シェアできる（`/wrap/<year>/<slug>`）。2026 年が最初の回。回ごとの締め日・期限は [config.ts](../src/lib/wrap/config.ts) に1行ずつ持つ（翌年はそこに足すだけ）。
+- **期限（`closesAt`）**: 2026 年は 2027/1/10 いっぱい。期限を過ぎたら、案内（下記）を出さず、新しく作ることもできない（入口は「作成の受付は終了しました」・作成 API は 403・他の人のページの「あなたも作成してみる」も出さない）。作成済みのページの閲覧・シェア・削除は期限の後もできる（シェア済みのリンクを切らないため。削除すると作り直せない）。
+
+- **作るのは本人がボタンを押したときだけ**。`/wrap/<year>` の「ふりかえりを作る」で `Wrap` が1行でき、URL が決まる。同時に本人へ通知（`wrap-created`・そのページ＝パーマリンクへのリンク）を1通作る（ページと同じトランザクション）。URL を知っている人だけが見られるページなので、本人が後から辿れるようにするため。ページを削除すると、この通知も消す（リンク切れを残さない）。作成済みの人が `/wrap/<year>` を開くと自分のページへ転送する。
+- **案内**は次の2つ。どちらも案内の期間（全員の締め日が終わった時刻＝締め日の翌日 4:00 JST 〜 期限。2026 年は 12/16 4:00〜2027/1/10 いっぱい）だけで、対象は**期間内の公開投稿が2枚以上ある人**（`WRAP_INVITE_MIN_POSTS`。ページの作成そのものは1枚からできる）。運営からのお知らせ（管理画面）は別に出す。
+  - **ログイン直後のモーダル**（「◯年をふりかえりませんか？」）: まだ作っていない人に、ログインのたびに出す。判定はログインのコールバック（[offer.server.ts](../src/lib/wrap/offer.server.ts)）で行い、対象なら短命の Cookie（`wrap_offer`・年だけ・10分）を付けてリダイレクトする。着地先は人によって違う（自分のページ・returnTo・初回は /create）ので、root layout の [WrapOfferModal](../src/components/wrap/WrapOfferModal.tsx) が着地したページで読んで出し、すぐ消す（リロードで出し直さない）。`/wrap/` に着地したときは、その画面の作成ボタンと重なるので出さない。
+  - **最初の訪問時のモーダル**: ログインは最長92日続き、ログインしたままの人はログイン直後のモーダルをほぼ見ないため、端末ごとに最初の訪問でも1回出す。root layout が案内の期間の年（日付だけで決まる・DB を読まない）を渡し、[WrapOfferModal](../src/components/wrap/WrapOfferModal.tsx) がその年をこの端末でまだ確認していなければ `GET /api/v1/wrap/offer` で対象かを1回だけ聞く。聞いた年は対象でなくても localStorage（`shamezo:wrap-offer-seen`）に記録して二度と聞かない。条件はログイン直後と同じ（[offer.server.ts](../src/lib/wrap/offer.server.ts) の `wrapOfferYear`）。
+  - **ベルの通知**（`wrap-invite`）: 対象の全員に1通（作成済みかでは絞らない＝1回きりの告知）。定期ジョブが作る（[定期ジョブ](./periodic-jobs.md)）。遷移先は `/wrap/<year>`（作成済みなら自分のページへ転送される）。
+- **URL を知っている人だけが見られる**。slug は 128 bit の乱数（[slug.ts](../src/lib/wrap/slug.ts)）。ユーザー名の URL（`/u/<name>/wrap`）にしなかったのは、本人がシェアしていないのに誰でも開けてしまうため（公開ボタンを別に設ける必要が出る）。ページはログイン不要・noindex・AI Bot は robots.txt で拒否。本人はページの下から削除でき、削除すると URL は開けなくなる（作り直すと別の URL）。削除後は自分のユーザーページへ戻る。
+- **中身は保存しない**。表示のたびに締め日までの投稿から計算する（[load.server.ts](../src/lib/wrap/load.server.ts)・集計は純粋な [summary.ts](../src/lib/wrap/summary.ts)）。作った後に取り下げ・削除した写真を、シェア済みのページに出し続けないため。
+- **期間と締め日**: 2026 年はサービス開始の3月から **12/15（記録日）** まで。公開日（12/17〜18）より前に締めて、公開の前後に投稿した人の数字が見るたびに変わらないようにした（全員が同じ期間）。カレンダーも3月の行から始め、締め日の後の日と、その人が始めた日（登録日と期間内の最初の投稿の早いほう）より前の日は点線で出す（途中から始めた人が、登録前の月をさぼったように見えないように）。皆勤賞は期間に丸ごと入る月（2026 年は3〜11月）だけ数える。
+- **ページの見出し**: タイトルは `#SHAMEZO<year>`（シェア画像・本文のハッシュタグと揃える）。その下に持ち主のアイコンと名前（ユーザーページへのリンク）。
+- **数えるもの**: 公開・取り下げられていない投稿（ユーザーページ・カレンダーの表示と同じ条件。見比べて食い違わないように）。日は記録日。
+  - 記録: 投稿枚数・投稿した日数・最長連続（期間内）・皆勤賞の回数（実績 `perfect-month:YYYY-MM` から）・獲得したリアクション（期間内の公開投稿の `favoriteCount` の合計＝写真ごとの表示と同じ数え方）。
+  - 投稿の記録: 月ごとに1行のカレンダー（0／1／2／3枚以上の4段階）。0枚と1枚の差は大きく、1〜3枚以上の差は小さくする（投稿した日・しなかった日がひと目で分かるのを優先）。見出しの右に、持ち主のカレンダー（`/u/<name>/calendar`）へのリンクを置く（獲得した実績も同じ形で実績ページ `/u/<name>/achievements` へ）。
+  - 人気の投稿: `favoriteCount`（表示用の合計・[favorite.md](./favorite.md)）の多い順に6枚。同数は先に投稿したほう。件数は一覧グリッドと同じ表示（`ReactionOverlay`）。
+  - PC では、記録を横いっぱいに置き、その下を左に人気の投稿・右に投稿の記録／よく使ったスタイル／獲得した実績を縦に積む（高さの近い組み合わせにして、片側だけ空白が残らないようにする）。
+  - よく使ったスタイル: 書体・色・位置・アレンジのいちばん多い値と割合。シーズン投稿は数えない（プリセットで決まり、本人が選んだ組み合わせではないため）。
+  - 獲得した実績: 締め日の終わり（その人の区切りで締め日の翌日が始まる時刻）までに取った数（金・銀）と、レアなもの2つ（保有者 ÷ 登録ユーザー数が小さい順。同率は金が上）。月間投稿日数はレアの候補から外す（保有者数に吸収された人まで入っていて、実際よりありふれて見えるため）。
+- **シェア**: 本人のページの「シェアする」で、人気の投稿の上位4枚を 2×2 に並べた画像（上にタイトル `#SHAMEZO<year>` とそのすぐ下に投稿者の ID、下に「<year>年は◯枚投稿しました」と SHAMEZO＋ドメイン。写真は一覧グリッドと同じく文字の位置・大きさに合わせて切り抜く＝[collageCrop.ts](../src/lib/wrap/collageCrop.ts)）を作り、本文（「<year>年のSHAMEZOをふりかえりました」・投稿枚数・投稿日数・最長連続・皆勤賞・`#SHAMEZO<year>`）とページのリンクを付けて自分のサーバーへ投稿する（端末の共有にも回せる）。本文とリンクはサーバー側で決める。画像は compute で描く（`/api/internal/render-wrap`）ので、API は worker-front に届く `/api/v1/post/wrap/<year>` 配下に置く（[architecture](./architecture.md)）。
+- **リンクのプレビュー（OGP）**: 人気の投稿の1位をプレビュー画像にする（AVIF は X が読めないのでプロキシで WebP に。画像詳細と同じ `buildOgImage`）。公開投稿が無くなっていたら既定のカード画像。noindex とは別（検索には載せないが、本人がシェアしたリンクはプレビューを出す）。
+- 本人の操作は「シェアする」だけ（リンクだけのコピーは置かない。本文・画像・リンクをまとめて送るダイアログに一本化）。
+- 他の人のページには「あなたも作成してみる」を出す（`/wrap/<year>` へ。未ログインならログインしてから戻る）。
 
 ## PWA対応
 ホーム画面追加対応のPWA。Push通知は**やらない**。

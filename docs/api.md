@@ -22,6 +22,12 @@
 - レート制限は `/api/v1/post` と同じ枠（[postRateLimit.ts](../src/lib/postRateLimit.ts)）。**レスポンス**: `{ success, postUrl?, fediverseError?, fediverseErrorStatus? }`（投稿だけ失敗したケースは 200＋`fediverseError`）。
 - パスが `/api/v1/images/[id]/repost` ではなく `/api/v1/post` 配下なのは、Ingress が `/api/v1/post` を worker-front へ振っているため。保存済み AVIF を Mastodon 向け JPEG に変換する＝compute を呼ぶ必要があり、compute に到達できるのは worker-front だけ（[architecture.md](./architecture.md)）。
 
+## POST /api/v1/post/wrap/[year]/preview・POST /api/v1/post/wrap/[year]（認証必須・worker-front配信）
+- 年のふりかえり（[features.md「年のふりかえり（Wrap）」](./features.md#年のふりかえりwrap)）のシェア。どちらも**本人のページがあるときだけ**（無ければ 404。本文のリンクがそのページを指すため）。
+- `preview`: 人気の投稿の上位（最大4枚）を並べた JPEG を返す。ヘッダ `X-Caption`＝本文＋改行＋ページの URL（URL エンコード）。読めなかった写真は外して並べる。
+- 投稿: multipart `{ image(JPEG), visibility(public/unlisted/followers) }`。本文とリンクはサーバー側で決め、本人のアカウントで投稿する（保存はしない・自動で再試行しない）。レスポンス `{ success, postUrl? }`、投稿先の失敗は 502。
+- `/api/v1/post` 配下なのは compute を呼ぶため（再投稿と同じ理由）。
+
 ## POST /api/v1/ingest/email（内部API・worker-front配信）
 - Cloudflare Email Workerから転送されたraw emailを処理（元画像をS3一時領域へ置き、生成〜投稿は consumer へ enqueue）。`X-API-Key` 認証・`X-Email-Prefix` でユーザー特定。
 - 件名→オプション、本文→テキスト、添付→画像。デフォルトは「件名指定 > ユーザー設定 > ハードコード」。出力形式は連携インスタンスで自動決定。source: "email"。詳細は [メール投稿機能](./posting.md#メール投稿機能) 参照。
@@ -65,3 +71,13 @@
 
 ## POST /api/v1/me/calendar/reevaluate（本人のみ）
 - body `{ year, month }`。カレンダー編集モードの終了時に、その月の皆勤賞を再判定する（付与のみ・剥奪なし・冪等）。付与すると実績ポイント（+1pt・月1回）も付く。レスポンス `{ success, granted, key? }`。
+
+## POST・DELETE /api/v1/wrap/[year]（認証必須）
+- POST: 自分のふりかえりのページを作る（作成済みならそれを返す・1人1年1つ）。受付の期限（`closesAt`）を過ぎていれば 403（作成済みならそのまま返す）、期間内に公開投稿が無ければ 400、無い年は 404。レスポンス `{ slug, path }`。同時に作られて一意制約に当たったら先にできたほうを返す。
+- POST で新しく作ったときは、本人への通知（`wrap-created`・ページへのリンク）もページと同じトランザクションで作る。
+- DELETE: 自分のその年のページを消す（URL は開けなくなる）。そのページの `wrap-created` 通知も消す。レスポンス `{ success }`。
+- web 配信（compute を使わない）。キャッシュは `private, no-store`。
+
+## GET /api/v1/wrap/offer（認証必須）
+- 「ふりかえりを作りませんか？」のモーダルを出す相手か。レスポンス `{ year: number | null }`（出すならその年）。条件はログイン直後のモーダルと同じ（案内の期間中・その年のページが未作成・期間内の公開投稿が2枚以上）。
+- 端末ごとの最初の訪問で、モーダルの部品が1回だけ呼ぶ（呼んだ年は端末に記録する）。キャッシュは `private, no-store`。

@@ -24,13 +24,21 @@ import {
   MONTHLY_COLLAGE_NOTIFICATION_TYPE,
   monthlyCollageNotificationLines,
 } from "@/lib/notifications/monthlyCollageNotificationType";
+import {
+  WRAP_INVITE_NOTIFICATION_TYPE,
+  wrapInviteNotificationLines,
+} from "@/lib/notifications/wrapInviteNotificationType";
+import {
+  WRAP_CREATED_NOTIFICATION_TYPE,
+  wrapCreatedNotificationLines,
+} from "@/lib/notifications/wrapCreatedNotificationType";
 import { NotificationActors } from "./NotificationActors";
 import { ReactionSummary } from "./ReactionSummary";
 
 /** 本文に要る項目だけ（ベルの NotificationItem と通知ページの NotificationFeedItem の共通部分）。 */
 type NotificationBodyItem = Pick<
   NotificationItem,
-  "type" | "achievementKey" | "favorite" | "makeup" | "reply" | "welcomeBack" | "monthlyCollage"
+  "type" | "achievementKey" | "favorite" | "makeup" | "reply" | "welcomeBack" | "monthlyCollage" | "wrapInvite" | "wrapCreated"
 >;
 
 const CLASSES: Record<NotificationVariant, { title: string; detail: string }> = {
@@ -80,6 +88,12 @@ function bodyOf(
   }
   if (n.type === MONTHLY_COLLAGE_NOTIFICATION_TYPE) {
     return monthlyCollageNotificationLines(n.monthlyCollage, variant);
+  }
+  if (n.type === WRAP_INVITE_NOTIFICATION_TYPE) {
+    return wrapInviteNotificationLines(n.wrapInvite, variant);
+  }
+  if (n.type === WRAP_CREATED_NOTIFICATION_TYPE) {
+    return wrapCreatedNotificationLines(n.wrapCreated, variant);
   }
   return achievementNotificationLines(
     n.achievementKey ? resolveAchievement(n.achievementKey) : null,

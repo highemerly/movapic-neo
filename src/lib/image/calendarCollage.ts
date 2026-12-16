@@ -33,7 +33,7 @@ const FOOTER_H = 92;
 
 // 配色パレット（テーマ別）。写真の上に載る色（onPhoto時の白/明るい赤青・下方グラデ）は
 // テーマ非依存なので Palette には含めず、空セル・見出し・フッター等の「地の色」だけを切り替える。
-interface Palette {
+export interface Palette {
   bg: string; // 背景
   cellEmptyBg: string; // 投稿のない日の空セル背景
   ink: string; // 見出し・ブランド名などの主要文字色
@@ -62,7 +62,7 @@ const DARK: Palette = {
   sat: "#7fa8e8",
 };
 
-function paletteOf(theme: CalendarCollageSpec["theme"]): Palette {
+export function paletteOf(theme: CalendarCollageSpec["theme"]): Palette {
   return theme === "dark" ? DARK : LIGHT;
 }
 
@@ -87,7 +87,7 @@ function daysInMonthOf(year: number, month: number): number {
 type Ctx = CanvasRenderingContext2D;
 
 /** 角丸矩形のパスを作る（roundRect 非対応版でも動くよう arcTo で構築）。 */
-function roundRectPath(
+export function roundRectPath(
   ctx: Ctx,
   x: number,
   y: number,
@@ -106,7 +106,7 @@ function roundRectPath(
 }
 
 /** セル領域を覆うように画像を中央クロップ描画（cover）。 */
-function drawCover(
+export function drawCover(
   ctx: Ctx,
   img: Awaited<ReturnType<typeof loadImage>>,
   x: number,

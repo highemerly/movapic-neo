@@ -27,6 +27,8 @@ export const LOCAL_KEYS = {
   recentReactions: `${NS}:recent-reactions`,
   /** PWA追加提案の表示頻度制御（断った回数・次回表示時刻） */
   pwaSuggest: `${NS}:pwa-suggest`,
+  /** 年のふりかえりの案内（モーダル）を、この端末で確認済みの年（最初の訪問で1回だけ出すため） */
+  wrapOfferSeen: `${NS}:wrap-offer-seen`,
 } as const;
 
 /** sessionStorage（タブを閉じるまで。遷移をまたぐ一時的な受け渡しに使う） */
