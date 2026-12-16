@@ -13,6 +13,7 @@ const DAY_SEMANTIC_FILES = [
   "src/lib/calendar/**",
   "src/lib/notifications/**",
   "src/lib/publish/**",
+  "src/lib/reminder/**",
   "src/lib/stats/**",
   "src/lib/userStats.ts",
   "src/components/calendar/**",

@@ -17,7 +17,7 @@ import { MAKEUP_POINT_REASONS, isPointEra, signupPointAmount } from "./points";
 
 /**
  * 新規登録時の付与。OAuth コールバックで User を作成した直後に呼ぶ。
- * FAVOR_SERVERS 所属なら当月分の favor-monthly もここで即時に付与する（定期ジョブの30分待ちを
+ * FAVOR_SERVERS 所属なら当月分の favor-monthly もここで即時に付与する（定期ジョブの最大15分待ちを
  * させない）。定期ジョブ側で再度付与を試みても @@unique が弾くので二重にはならない。
  * 1日登録は signup が0pt で行を作らないが、favor-monthly は付く（月途中登録にも付与する方針）。
  */

@@ -196,7 +196,7 @@ export function potentialCapOf(args: {
   /**
    * このユーザーが当月の monthly-catchup を受け取る見込みか（先月中に既にアカウントがあり、
    * 先月が皆勤でない）。日付では絞らない: 11日になってから定期ジョブが付与するまでの
-   * 最大30分間も「まだ来る」扱いにするため。
+   * 最大15分間も「まだ来る」扱いにするため。
    */
   catchupEligible: boolean;
 }): number {

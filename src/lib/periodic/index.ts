@@ -1,7 +1,7 @@
 /**
  * 定期メンテナンスジョブ。
  *
- * graphile-worker の crontab（30分ごと）で enqueue される単一タスク `periodic` の実体。
+ * graphile-worker の crontab（15分ごと）で enqueue される単一タスク `periodic` の実体。
  * worker-front の常駐ランナー自身が発火・実行する（k8s CronJob や curl Pod、
  * cloudflare 経由の HTTP 往復は不要。完全にプロセス内部へ閉じている）。
  *
@@ -20,6 +20,7 @@ import { runMonthlyMakeupGrants } from "@/lib/makeup/monthlyGrants";
 import { cleanupEmptyJobQueues } from "@/lib/queue";
 import { runMonthlyCollageNotifications } from "@/lib/notifications/monthlyCollageNotifications";
 import { purgeOldLoginSessions } from "@/lib/auth/loginSessionRetention";
+import { dispatchReminders, purgeOldReminders } from "@/lib/reminder/dispatch";
 
 interface PeriodicJob {
   /** ログ識別用の名前 */
@@ -202,7 +203,7 @@ const favoriteSyncJob: PeriodicJob = {
  *
  * ミュートの有効判定（expiresAt が null または未来）は参照側クエリで行うため、
  * 期限切れ行が残っていても表示・除外は正しく動く。この掃除は肥大防止のためのもので、
- * 遅れても実害は無い（次の30分周期で拾う）。無期（expiresAt=null）は削除しない。
+ * 遅れても実害は無い（次の周期で拾う）。無期（expiresAt=null）は削除しない。
  */
 const muteCleanup: PeriodicJob = {
   name: "mute-cleanup",
@@ -253,6 +254,26 @@ const monthlyCollage: PeriodicJob = {
 };
 
 /**
+ * 未投稿リマインダー。JST 19〜22時台だけ、その時間帯を選んだ人のうち今日（記録日）に投稿が無い人へ
+ * Bot のメンションを積む（送信は reminder-send ジョブが時間帯の中に散らして行う）。
+ * 時間帯の中で4回動くが、台帳の一意制約で1人1日1通。古い台帳の削除も毎回ここで行う。
+ * 詳細は src/lib/reminder/dispatch.ts。
+ */
+const reminderDispatch: PeriodicJob = {
+  name: "reminder-dispatch",
+  run: async () => {
+    const purged = await purgeOldReminders();
+    const r = await dispatchReminders();
+    const parts: string[] = [];
+    if (r && r.subscribers > 0) {
+      parts.push(`hour=${r.hour} subscribers=${r.subscribers} scheduled=${r.scheduled} overflow=${r.overflow}`);
+    }
+    if (purged > 0) parts.push(`purged=${purged}`);
+    if (parts.length > 0) return parts.join(" ");
+  },
+};
+
+/**
  * 空になったジョブキュー行の掃除。Bot・メール投稿は「連」の順序を保つため送信者ごとの
  * queueName で直列化しており（src/lib/queue/index.ts）、キュー行が送信者の数だけ残るため。
  */
@@ -272,6 +293,7 @@ const periodicJobs: PeriodicJob[] = [
   loginSessionPurge,
   makeupPoints,
   monthlyCollage,
+  reminderDispatch,
   queueCleanup,
 ];
 

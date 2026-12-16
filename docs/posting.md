@@ -69,6 +69,7 @@ Mastodon上でBotにメンションして画像生成・投稿する機能。
 - 画像1枚のみ（動画・GIF不可）・テキスト1〜140文字・ユーザーは事前ログイン必須。保存前の失敗（画像取得・文字入れ等）はやり直しの対象（`retryCount` 上限2・失敗時Botがリプライ通知）、保存後はやり直さない。
 - 生成・保存形式は連携インスタンスによらず常に AVIF。**Mastodon へ送るときだけ**投稿直前に JPEG へ変換する（web投稿・メール投稿・再投稿と共通。[出力形式](#出力形式)参照）。
 - 環境変数: `MASTODON_BOT_INSTANCE_URL` / `MASTODON_BOT_INSTANCE_DOMAIN` / `MASTODON_BOT_ACCESS_TOKEN` / `MASTODON_BOT_ACCT`。
+- Bot からの単発投稿（返信ではない）は、管理者への通報通知（direct）と、[未投稿リマインダー](./features.md#未投稿リマインダー)（利用者へのメンション）。リマインダーへの返信も通常のメンションとして投稿になる。
 
 ## メンションのALT引き継ぎ
 Bot投稿は元投稿の添付メディアの `description` をそのまま引き継ぐ（[processor.ts](../src/lib/mention/processor.ts)）。**メール投稿は非対応**。
