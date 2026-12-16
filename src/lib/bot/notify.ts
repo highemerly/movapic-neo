@@ -13,7 +13,20 @@ const getBotInstanceUrl = () => process.env.MASTODON_BOT_INSTANCE_URL || "";
 const getBotAccessToken = () => process.env.MASTODON_BOT_ACCESS_TOKEN || "";
 
 /**
+ * 本文中の `@` の直後にゼロ幅スペースを挟み、Mastodon にメンションとして解釈させない。
+ *
+ * Mastodon は本文中の `@user` / `@user@host` をすべて宛先に加える。direct の本文に
+ * 利用者の入力（通報理由など）が入ると、そこに書かれた任意の相手へ Bot から DM が届き、
+ * 宛先に並ぶ管理者の acct もその相手に見えてしまう。
+ */
+export function neutralizeMentions(text: string): string {
+  return text.replace(/@/g, "@\u200B");
+}
+
+/**
  * 管理者 acct（username@domain）の配列に対し、direct で同じメッセージを送る。
+ * 宛先は toAccts だけ。message 中の `@` は無効化するので、本文に利用者の入力を
+ * 含めても宛先は増えない。
  * Bot トークン未設定や送信失敗はログのみ（呼び出し側の処理は止めない）。
  */
 export async function sendBotDirectMessage(
@@ -37,7 +50,7 @@ export async function sendBotDirectMessage(
   const instanceUrl = getBotInstanceUrl();
   // 宛先全員をメンションして1通の direct 投稿にまとめる
   const mentions = toAccts.map((acct) => `@${acct}`).join(" ");
-  const statusText = `${mentions}\n${message}`;
+  const statusText = `${mentions}\n${neutralizeMentions(message)}`;
 
   const response = await fetch(`${instanceUrl}/api/v1/statuses`, {
     method: "POST",

@@ -274,9 +274,13 @@ const notifyReportTask: Task = async (payload) => {
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/+$/, "");
   const reportsUrl = `${appUrl}/admin/reports`;
 
+  // 理由は利用者の自由入力。改行を潰して1行に収め、「一覧:」の行を偽装させない。
+  // 本文中のメンションは sendBotDirectMessage が無効化する。
+  const reason = report.reason.replace(/\s+/g, " ").trim();
+
   const message = [
     "🚩 新しい通報があります",
-    `理由: ${report.reason}`,
+    `理由: ${reason}`,
     `一覧: ${reportsUrl}`,
   ].join("\n");
 
