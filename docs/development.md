@@ -68,6 +68,13 @@ Dependabot alerts を有効にしてあり（Dependabot security updates・versi
 - **マージしても本番には入らない。マージしたらパッチ版をリリースする**（Tag a release）。
 - アラートの一覧は `gh api repos/highemerly/movapic-neo/dependabot/alerts`、有効かどうかは `gh api repos/highemerly/movapic-neo/vulnerability-alerts -i`（204 なら有効）。
 
+間接依存で、親のパッケージが古い版を固定していて Renovate では上がらないものは、package.json の `overrides` で修正版に上げる。親が修正版を使うようになったら外す:
+
+| 上書き | 固定している親 | 外す目安 |
+|---|---|---|
+| `domutils` | `htmlparser2` 10（`mailparser` が固定） | `mailparser` が `domutils` 4.1 以上を使う `htmlparser2` に上がったとき |
+| `mysql2`・`effect` | `prisma`・`@prisma/config` 7 | Prisma 8 に上げるとき（要否を確かめる） |
+
 ### 手動の PR が来たら
 1. CI（`ci-result`）が緑か見る。赤なら ruleset でマージできない。
 2. PR 本文の変更履歴（Renovate が載せる）を読み、lockfile の差分で実際に入る版を確かめる。
