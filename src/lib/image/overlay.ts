@@ -20,6 +20,7 @@ import { drawStampText } from "./stamp";
 import { drawNeonText } from "./neon";
 import { drawSeasonBackground } from "./seasons";
 import { HALLOWEEN_BOTTOM_INSET_RATIO } from "./seasons/halloween";
+import { NEW_YEAR_TOP_INSET_RATIO } from "./seasons/newyear";
 import { getSeasonByKey } from "@/lib/seasons/catalog";
 
 // フォントを登録（overlay/collage 共通のローダーで1回だけ実行）
@@ -77,8 +78,13 @@ export async function createTextOverlay(
   const seasonDef = season ? getSeasonByKey(season) : undefined;
   if (seasonDef) {
     const seasonPos = seasonDef.preset.position;
-    // tanzaku だけが上部に「穴＋紐」のぶんの余白を要る（他の装飾は 0）。
-    const topInset = seasonDef.decoration === "tanzaku" ? fontSize * 1.7 : 0;
+    // tanzaku は「穴＋紐」、shimenawa は「しめ縄」のぶんの余白が上部に要る（他の装飾は 0）。
+    const topInset =
+      seasonDef.decoration === "tanzaku"
+        ? fontSize * 1.7
+        : seasonDef.decoration === "shimenawa"
+          ? fontSize * NEW_YEAR_TOP_INSET_RATIO
+          : 0;
     drawSeasonBackground(ctx, seasonDef.decoration, text, width, height, fontSize, margin, topInset);
     if (seasonDef.decoration === "obake") {
       // 肝試し: 暗転した写真の上で骨白の文字をぼうっと浮かせる、暗く柔らかい影。
@@ -113,6 +119,12 @@ export async function createTextOverlay(
     } else if (seasonDef.decoration === "christmas") {
       // クリスマス: 赤・緑の文字を白い縁取りごと写真から浮かせる、暗い影。
       ctx.shadowColor = "rgba(10, 14, 24, 0.55)";
+      ctx.shadowBlur = Math.max(2, fontSize * 0.25);
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = Math.max(1, fontSize * 0.05);
+    } else if (seasonDef.decoration === "shimenawa") {
+      // お正月: 金の文字を写真から浮かせる、深い紅の影。
+      ctx.shadowColor = "rgba(60, 4, 10, 0.7)";
       ctx.shadowBlur = Math.max(2, fontSize * 0.25);
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = Math.max(1, fontSize * 0.05);
