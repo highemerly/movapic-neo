@@ -24,7 +24,8 @@ export type SeasonDecoration =
   | "tsukimi"
   | "lantern"
   | "momiji"
-  | "christmas";
+  | "christmas"
+  | "shimenawa";
 
 export interface SeasonDef {
   /** 永続キー。例: "tanabata-2026"（実績キーになるためリネーム禁止） */
@@ -184,6 +185,23 @@ export const SEASONS: SeasonDef[] = [
     },
     decoration: "christmas", // 上辺の夜の紺＋舞う雪＋下辺の雪だまり＋右下のツリーとプレゼント
     description: "横書き・雪とツリーのクリスマス限定デコレーション",
+  },
+  {
+    key: "newyear-2027",
+    label: "お正月",
+    // 元日から鏡開き（1/11。2027年は成人の日の3連休の最終日）まで。
+    start: "2027-01-01T00:00:00+09:00",
+    end: "2027-01-11T23:59:59+09:00",
+    preset: {
+      position: "right", // 縦書き（右）。直前の3シーズンが横書きなので縦に戻す
+      color: "yellow", // DB列用（描画は金＝下の textColorHex で上書き）
+      size: "medium",
+      font: "hui-font", // ふい字（書き初めの手書き感）
+      textColorHex: "#ffdc64", // 金
+      strokeColorHex: "rgba(140, 14, 26, 0.95)", // 深い紅。明るい写真でも金の文字を読ませる
+    },
+    decoration: "shimenawa", // 上辺のしめ縄＋金箔＋左下の鏡餅とひつじ（2027年の干支）
+    description: "縦書き・しめ縄と鏡餅のお正月限定デコレーション",
   },
 ];
 

@@ -23,6 +23,7 @@ import { drawTsukimi } from "./tsukimi";
 import { drawHalloween } from "./halloween";
 import { drawMomiji } from "./momiji";
 import { drawChristmas } from "./christmas";
+import { drawNewYear } from "./newyear";
 
 /** 装飾種別ごとに背景を描く。テキストより先に呼ぶこと。topInset=上部（穴）の余白。 */
 export function drawSeasonBackground(
@@ -56,6 +57,9 @@ export function drawSeasonBackground(
       return;
     case "christmas":
       drawChristmas(ctx, text, width, height, fontSize, margin);
+      return;
+    case "shimenawa":
+      drawNewYear(ctx, text, width, height, fontSize, margin);
       return;
   }
 }
